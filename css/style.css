@@ -5,8 +5,11 @@
             --text: #f7f7f2;
             --muted: #a7afaa;
             --line: rgba(255, 255, 255, 0.1);
-            --orange: #ff9f2f;
-            --orange-deep: #8a3508;
+            --accent: #ff9f2f;
+            --accent-deep: #8a3508;
+            --accent-glow: #ffb35c;
+            --accent-text: var(--accent);
+            --error: #ff9f2f;
             --green: #30d58b;
             --blue: #74a8ff;
             --yellow: #ffd166;
@@ -20,12 +23,35 @@
             --text: #151817;
             --muted: #65706a;
             --line: rgba(20, 24, 23, 0.12);
-            --orange: #f58220;
-            --orange-deep: #8a3508;
+            --accent: #f58220;
+            --accent-text: #99511a;
+            --error: #9a450e;
             --green: #16895a;
             --blue: #2f69d9;
             --yellow: #b98500;
             --shadow: 0 24px 70px rgba(29, 39, 35, 0.14);
+        }
+
+        body[data-accent="blue"] {
+            --accent: #2862bf;
+            --accent-deep: #18376c;
+            --accent-glow: #84b5ff;
+            --accent-text: #84b5ff;
+        }
+
+        body[data-accent="green"] {
+            --accent: #147551;
+            --accent-deep: #124535;
+            --accent-glow: #5bd3a3;
+            --accent-text: #5bd3a3;
+        }
+
+        body.light-theme[data-accent="blue"] {
+            --accent-text: #2159a9;
+        }
+
+        body.light-theme[data-accent="green"] {
+            --accent-text: #086443;
         }
 
         * {
@@ -139,7 +165,7 @@
         }
 
         .logo span {
-            color: var(--orange);
+            color: var(--accent-text);
         }
 
         .nav-links {
@@ -189,7 +215,7 @@
 
         .welcome-message strong {
             margin-left: 4px;
-            color: var(--orange);
+            color: var(--accent-text);
         }
 
         .logout-button {
@@ -205,22 +231,22 @@
             width: 44px;
             height: 44px;
             flex: 0 0 44px;
-            border: 2px solid rgba(255, 179, 92, 0.7);
+            border: 2px solid color-mix(in srgb, var(--accent-glow) 70%, transparent);
             border-radius: 50%;
-            background: linear-gradient(135deg, rgba(255, 179, 92, 0.95), rgba(95, 37, 8, 0.9));
+            background: linear-gradient(135deg, var(--accent), var(--accent-deep));
             color: #ffffff;
             font-size: 0.9rem;
             font-weight: 900;
-            box-shadow: 0 12px 34px rgba(255, 179, 92, 0.18);
+            box-shadow: 0 12px 34px color-mix(in srgb, var(--accent-glow) 18%, transparent);
             transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
             overflow: hidden;
         }
 
         .profile-avatar-link:hover {
             transform: translateY(-2px) scale(1.06);
-            border-color: rgba(255, 159, 47, 0.95);
+            border-color: var(--accent-glow);
             filter: brightness(1.12);
-            box-shadow: 0 18px 46px rgba(255, 159, 47, 0.28);
+            box-shadow: 0 18px 46px color-mix(in srgb, var(--accent-glow) 28%, transparent);
         }
 
         .theme-toggle {
@@ -270,7 +296,7 @@
 
         .theme-toggle:hover {
             transform: translateY(-1px);
-            border-color: rgba(255, 179, 92, 0.42);
+            border-color: color-mix(in srgb, var(--accent-glow) 42%, transparent);
         }
 
         @keyframes themeIconSpin {
@@ -347,16 +373,16 @@
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, var(--orange), var(--orange-deep));
+            background: linear-gradient(135deg, var(--accent), var(--accent-deep));
             color: #ffffff;
             font-weight: 800;
-            box-shadow: 0 10px 24px rgba(255, 159, 47, 0.16);
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-glow) 16%, transparent);
         }
 
         .btn-primary:hover {
-            border-color: rgba(255, 159, 47, 0.68);
+            border-color: color-mix(in srgb, var(--accent-glow) 68%, transparent);
             filter: brightness(1.1);
-            box-shadow: 0 16px 34px rgba(255, 159, 47, 0.25);
+            box-shadow: 0 16px 34px color-mix(in srgb, var(--accent-glow) 25%, transparent);
         }
 
         .btn-secondary {
@@ -402,7 +428,7 @@
 
         h1 span,
         .section-title span {
-            color: var(--orange);
+            color: var(--accent-text);
         }
 
         .hero-copy {
@@ -651,8 +677,8 @@
             height: 38px;
             margin-bottom: 28px;
             border-radius: 50%;
-            background: rgba(255, 179, 92, 0.14);
-            color: var(--orange);
+            background: color-mix(in srgb, var(--accent-glow) 14%, transparent);
+            color: var(--accent-text);
             font-weight: 800;
         }
 
@@ -676,7 +702,7 @@
         .tip:hover,
         .method-card:hover,
         .faq-item:hover {
-            border-color: rgba(255, 179, 92, 0.34);
+            border-color: color-mix(in srgb, var(--accent-glow) 34%, transparent);
             transform: translateY(-2px);
             transition: transform 0.2s ease, border-color 0.2s ease;
         }
@@ -727,8 +753,8 @@
         }
 
         .featured-dashboard {
-            border-color: rgba(255, 179, 92, 0.56);
-            background: linear-gradient(180deg, rgba(255, 179, 92, 0.12), var(--surface));
+            border-color: color-mix(in srgb, var(--accent-glow) 56%, transparent);
+            background: linear-gradient(180deg, color-mix(in srgb, var(--accent-glow) 12%, transparent), var(--surface));
         }
 
         .method-grid {
@@ -764,6 +790,82 @@
             min-height: calc(100vh - 160px);
         }
 
+        .section-title .profile-heading-compact,
+        .section-title .profile-heading-full {
+            color: inherit;
+        }
+
+        .profile-heading-compact {
+            display: none;
+        }
+
+        .accent-picker {
+            min-width: 0;
+            margin-bottom: 16px;
+            border: 0;
+        }
+
+        .accent-picker legend {
+            margin-bottom: 6px;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .accent-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .accent-option {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 44px;
+            padding-inline: 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+
+        .accent-option input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .accent-option:has(input:checked) {
+            border-color: var(--accent-text);
+            background: color-mix(in srgb, var(--accent-glow) 12%, var(--surface));
+        }
+
+        .accent-option:has(input:focus-visible) {
+            outline: 2px solid var(--accent-text);
+            outline-offset: 2px;
+        }
+
+        .accent-swatch {
+            width: 14px;
+            height: 14px;
+            flex: 0 0 14px;
+            border-radius: 50%;
+        }
+
+        .accent-option input:checked + .accent-swatch {
+            outline: 1px solid var(--accent-text);
+            outline-offset: 2px;
+        }
+
+        input[value="orange"] + .accent-swatch { background: #ff9f2f; }
+        input[value="blue"] + .accent-swatch { background: #2862bf; }
+        input[value="green"] + .accent-swatch { background: #147551; }
+
         .profile-layout {
             display: grid;
             grid-template-columns: minmax(260px, 0.8fr) minmax(320px, 1.2fr) minmax(260px, 0.75fr);
@@ -792,13 +894,13 @@
             justify-content: center;
             width: 112px;
             height: 112px;
-            border: 2px solid rgba(255, 179, 92, 0.7);
+            border: 2px solid color-mix(in srgb, var(--accent-glow) 70%, transparent);
             border-radius: 50%;
-            background: linear-gradient(135deg, rgba(255, 179, 92, 0.92), rgba(95, 37, 8, 0.9));
+            background: linear-gradient(135deg, var(--accent), var(--accent-deep));
             color: #ffffff;
             font-size: 2rem;
             font-weight: 900;
-            box-shadow: 0 18px 48px rgba(255, 179, 92, 0.18);
+            box-shadow: 0 18px 48px color-mix(in srgb, var(--accent-glow) 18%, transparent);
             overflow: hidden;
             cursor: pointer;
             position: relative;
@@ -807,9 +909,9 @@
 
         .profile-photo:hover {
             transform: translateY(-3px) scale(1.02);
-            border-color: rgba(255, 159, 47, 0.95);
+            border-color: var(--accent-glow);
             filter: brightness(1.1);
-            box-shadow: 0 22px 56px rgba(255, 159, 47, 0.28);
+            box-shadow: 0 22px 56px color-mix(in srgb, var(--accent-glow) 28%, transparent);
         }
 
         .profile-photo::after {
@@ -1018,7 +1120,7 @@
             width: 62%;
             height: 100%;
             border-radius: inherit;
-            background: linear-gradient(90deg, var(--orange), var(--orange-deep));
+            background: linear-gradient(90deg, var(--accent), var(--accent-deep));
         }
 
         .profile-edit-form {
@@ -1106,7 +1208,7 @@
         }
 
         .modal-header h2 span {
-            color: var(--orange);
+            color: var(--accent-text);
         }
 
         .modal-close {
@@ -1180,6 +1282,10 @@
             padding: 24px;
         }
 
+        .builder > .builder-panel:first-child {
+            container: workout-builder / inline-size;
+        }
+
         .builder-form {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1187,10 +1293,75 @@
             margin-top: 18px;
         }
 
+        @container workout-builder (max-width: 31rem) {
+            .builder-form .field:has(#goal, #profile) {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @container workout-builder (max-width: 21rem) {
+            .builder-form {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
         .builder-form .btn {
             grid-column: 1 / -1;
             min-height: 46px;
             font-size: 0.98rem;
+        }
+
+        .equipment-fieldset {
+            grid-column: 1 / -1;
+            min-width: 0;
+            border: 0;
+        }
+
+        .equipment-fieldset legend {
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .equipment-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .equipment-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            max-width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-2);
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .equipment-option input {
+            width: 17px;
+            height: 17px;
+            flex: 0 0 17px;
+            accent-color: var(--accent-text);
+        }
+
+        .equipment-option:has(:checked) {
+            border-color: var(--accent-text);
+        }
+
+        .equipment-summary {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .equipment-summary strong {
+            margin-right: 8px;
+            color: var(--text);
         }
 
         .helper-text {
@@ -1224,8 +1395,15 @@
 
         .result-box {
             display: grid;
+            align-content: start;
             gap: 14px;
             min-height: 100%;
+        }
+
+        .workout-preview {
+            display: grid;
+            gap: 14px;
+            min-width: 0;
         }
 
         .progress-strip {
@@ -1251,15 +1429,17 @@
 
         .result-summary {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
             gap: 10px;
         }
 
         .summary-item {
+            min-width: 0;
             padding: 14px;
             border: 1px solid var(--line);
             border-radius: 8px;
             background: rgba(255, 255, 255, 0.04);
+            overflow-wrap: anywhere;
         }
 
         .summary-item span {
@@ -1325,6 +1505,46 @@
             gap: 10px;
         }
 
+        .workout-save-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+        }
+
+        .workout-save-form h3,
+        .workout-save-form .result-actions,
+        .workout-save-note,
+        .workout-save-status {
+            grid-column: 1 / -1;
+        }
+
+        .workout-save-form h3 {
+            font-size: 1.05rem;
+        }
+
+        .workout-save-form select {
+            text-overflow: ellipsis;
+        }
+
+        .workout-save-note,
+        .workout-save-status {
+            font-size: 0.88rem;
+        }
+
+        .workout-save-note {
+            color: var(--muted);
+        }
+
+        .workout-save-status {
+            color: var(--green);
+        }
+
+        .workout-save-status.is-error {
+            color: var(--error);
+        }
+
         .workout-page {
             min-height: calc(100vh - 160px);
             background: var(--bg);
@@ -1333,6 +1553,36 @@
         .saved-workout-shell {
             display: grid;
             gap: 16px;
+        }
+
+        .workout-library {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .workout-library h2 {
+            font-size: 1.05rem;
+        }
+
+        .workout-library-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .workout-library-options .btn {
+            min-height: 44px;
+            max-width: 100%;
+            padding-block: 6px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .workout-library-options [aria-current] {
+            border-color: var(--accent-text);
+            color: var(--accent-text);
+            font-weight: 700;
         }
 
         .empty-workout {
@@ -1368,6 +1618,11 @@
         .saved-workout-title h2 {
             font-size: clamp(1.6rem, 3vw, 2.7rem);
             line-height: 1.08;
+            overflow-wrap: anywhere;
+        }
+
+        .saved-workout-title > div {
+            min-width: 0;
         }
 
         .saved-workout-title p {
@@ -1399,6 +1654,377 @@
             gap: 7px;
             padding-left: 18px;
             color: var(--text);
+        }
+
+        .workout-day-action {
+            margin-top: 16px;
+            min-height: 44px;
+            white-space: normal;
+        }
+
+        .workout-session {
+            display: grid;
+            gap: 18px;
+            min-width: 0;
+            padding: 0;
+        }
+
+        .workout-session-header,
+        .workout-session-progress {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .workout-session-header h2 {
+            font-size: 1.65rem;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+        }
+
+        .workout-warmup {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+        }
+
+        .workout-warmup summary {
+            min-height: 44px;
+            padding: 10px 14px;
+            color: var(--accent-text);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .workout-warmup summary span {
+            margin-left: 8px;
+            color: var(--green);
+            font-size: 0.82rem;
+        }
+
+        .workout-warmup-body {
+            display: grid;
+            justify-items: start;
+            gap: 10px;
+            padding: 0 14px 14px;
+            font-size: 0.94rem;
+        }
+
+        .workout-warmup-body > p {
+            font-weight: 700;
+        }
+
+        .workout-warmup-body ol {
+            display: grid;
+            gap: 4px;
+            padding-left: 20px;
+        }
+
+        .workout-warmup-source,
+        .workout-warmup-status {
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        .workout-warmup-source {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .workout-warmup-controls,
+        .workout-warmup-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 14px;
+        }
+
+        .workout-warmup-controls {
+            width: 100%;
+            padding-top: 10px;
+            border-top: 1px solid var(--line);
+        }
+
+        .workout-warmup-clock {
+            font-size: 1.65rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+
+        .workout-warmup .btn {
+            min-height: 44px;
+            white-space: normal;
+        }
+
+        .workout-warmup .btn:disabled {
+            opacity: 0.55;
+            cursor: default;
+            transform: none;
+        }
+
+        .workout-session-progress {
+            padding-block: 12px;
+            border-block: 1px solid var(--line);
+            font-size: 0.93rem;
+            font-weight: 700;
+        }
+
+        .workout-session-progress progress {
+            flex: 1 1 170px;
+            height: 10px;
+            accent-color: var(--green);
+        }
+
+        .workout-session-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(245px, 300px);
+            gap: 18px;
+        }
+
+        .workout-session-exercises {
+            display: grid;
+            gap: 16px;
+        }
+
+        .workout-exercise {
+            min-width: 0;
+            padding: 12px 16px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+        }
+
+        .workout-exercise > fieldset {
+            min-width: 0;
+            border: 0;
+        }
+
+        .workout-exercise legend {
+            max-width: 100%;
+            padding-inline: 5px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .workout-exercise > fieldset > legend {
+            margin-bottom: 4px;
+            padding: 0;
+        }
+
+        .workout-exercise p,
+        .workout-rest-status,
+        .workout-rest-duration {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .workout-set-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .workout-set {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 6px 11px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-2);
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .workout-set input {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--green);
+        }
+
+        .workout-set:has(:checked) {
+            border-color: var(--green);
+        }
+
+        .workout-record-log {
+            margin-top: 10px;
+            border-top: 1px solid var(--line);
+        }
+
+        .workout-record-log summary {
+            min-height: 44px;
+            padding: 11px 2px;
+            color: var(--accent-text);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .workout-record-preview {
+            display: block;
+            margin-left: 16px;
+            color: var(--muted);
+            font-size: 0.84rem;
+            font-weight: 400;
+            overflow-wrap: anywhere;
+        }
+
+        .workout-record-log[open] .workout-record-preview {
+            display: none;
+        }
+
+        .workout-set-records {
+            display: grid;
+            gap: 14px;
+        }
+
+        .workout-set-record {
+            min-width: 0;
+            padding: 6px 0 0;
+            border: 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .workout-set-record legend {
+            padding-left: 0;
+            font-size: 0.86rem;
+        }
+
+        .workout-set-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
+            gap: 8px;
+            max-width: 460px;
+        }
+
+        .workout-set-fields label,
+        .workout-equipment-field {
+            display: grid;
+            min-width: 0;
+            gap: 4px;
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        .workout-equipment-field {
+            max-width: 460px;
+            margin-bottom: 12px;
+        }
+
+        .workout-set-fields input,
+        .workout-set-fields select,
+        .workout-equipment-field input {
+            width: 100%;
+            min-width: 0;
+            min-height: 44px;
+            padding: 6px 8px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 0.94rem;
+        }
+
+        .workout-set-fields input:invalid {
+            border-color: var(--error);
+        }
+
+        .workout-set-record .workout-set-previous,
+        .workout-set-record .workout-set-error {
+            margin-bottom: 6px;
+            font-size: 0.84rem;
+        }
+
+        .workout-set-record .workout-set-error {
+            margin: 6px 0 0;
+            color: var(--error);
+        }
+
+        @media (max-width: 370px) {
+            .workout-set-fields {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .workout-set-fields label:last-child {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .workout-rest {
+            align-self: start;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+        }
+
+        .workout-rest h3 {
+            font-size: 1rem;
+        }
+
+        .workout-rest-clock {
+            font-size: 2.35rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+        }
+
+        .workout-rest-status {
+            min-height: 1.6em;
+        }
+
+        .workout-rest-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .workout-rest-controls .btn {
+            min-height: 44px;
+            padding-inline: 6px;
+        }
+
+        .workout-rest-controls .btn:disabled {
+            opacity: 0.55;
+            cursor: default;
+            transform: none;
+        }
+
+        .workout-rest-duration {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .workout-rest-duration select {
+            min-height: 38px;
+            padding: 3px 6px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        @media (max-width: 680px) {
+            .workout-session-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .workout-rest {
+                grid-row: 1;
+            }
+
+            .workout-session-header h2 {
+                font-size: 1.35rem;
+            }
         }
 
         .welcome-gate {
@@ -1557,8 +2183,8 @@
             z-index: 0;
             width: calc((100% - 20px) / 2);
             border-radius: 6px;
-            background: linear-gradient(135deg, var(--orange), var(--orange-deep));
-            box-shadow: 0 10px 24px rgba(255, 159, 47, 0.18);
+            background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-glow) 18%, transparent);
             transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, filter 0.2s ease;
         }
 
@@ -1568,7 +2194,7 @@
 
         .login-tabs:hover::before {
             filter: brightness(1.08);
-            box-shadow: 0 14px 30px rgba(255, 159, 47, 0.26);
+            box-shadow: 0 14px 30px color-mix(in srgb, var(--accent-glow) 26%, transparent);
         }
 
         .login-tabs button {
@@ -1615,7 +2241,7 @@
         }
 
         .auth-message.error {
-            color: var(--orange);
+            color: var(--error);
             font-weight: 800;
         }
 
@@ -1628,8 +2254,8 @@
         }
 
         .plan.featured {
-            border-color: rgba(255, 179, 92, 0.6);
-            background: linear-gradient(180deg, rgba(255, 179, 92, 0.13), var(--surface));
+            border-color: color-mix(in srgb, var(--accent-glow) 60%, transparent);
+            background: linear-gradient(180deg, color-mix(in srgb, var(--accent-glow) 13%, transparent), var(--surface));
         }
 
         .price {
@@ -1701,6 +2327,108 @@
             background: var(--bg);
         }
 
+        @media (min-width: 981px) {
+            .site-header:has(> .nav-links) {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                gap: 16px;
+                padding-block: 14px;
+            }
+
+            .site-header > .nav-links {
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+
+            .site-header > .nav-links a {
+                padding-inline: 8px;
+                border-radius: 6px;
+                white-space: nowrap;
+            }
+
+            .site-header > .nav-links a[aria-current] {
+                background: color-mix(in srgb, var(--accent-glow) 12%, var(--surface));
+                color: var(--accent-text);
+                box-shadow: inset 0 -2px var(--accent-text);
+            }
+
+            .site-header > .header-actions {
+                justify-self: end;
+                gap: 8px;
+            }
+
+            .site-header .welcome-message {
+                max-width: 15rem;
+            }
+
+            .site-header .welcome-message strong {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .site-header .profile-avatar-link[aria-current="page"] {
+                outline: 2px solid var(--accent-text);
+                outline-offset: 2px;
+            }
+
+            .profile-page {
+                padding-top: 42px;
+            }
+
+            .profile-toolbar {
+                display: flex;
+                align-items: end;
+                justify-content: space-between;
+                gap: 24px;
+                margin-bottom: 22px;
+            }
+
+            .profile-toolbar .section-heading,
+            .profile-toolbar .accent-picker {
+                margin-bottom: 0;
+            }
+
+            .profile-toolbar .section-title {
+                font-size: 2.6rem;
+            }
+
+            .profile-heading-compact {
+                display: inline;
+            }
+
+            .profile-heading-full,
+            .profile-toolbar .section-heading > p {
+                display: none;
+            }
+
+            .profile-page .profile-layout {
+                grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.22fr) minmax(0, 0.9fr);
+            }
+
+            .profile-layout > .profile-card,
+            .profile-layout > .profile-panel {
+                gap: 14px;
+                padding: 20px;
+                overflow-wrap: anywhere;
+            }
+
+            .profile-layout .profile-photo {
+                width: 96px;
+                height: 96px;
+            }
+
+            .profile-layout .profile-info {
+                padding: 14px;
+                overflow-wrap: anywhere;
+            }
+
+            .profile-layout .profile-metric {
+                padding-block: 10px;
+            }
+        }
+
         @media (max-width: 980px) {
             .site-header {
                 align-items: flex-start;
@@ -1724,8 +2452,7 @@
             }
 
             .builder-form,
-            .profile-form-grid,
-            .result-summary {
+            .profile-form-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
@@ -1848,9 +2575,9 @@
 
             .hero-stats,
             .builder-form,
+            .workout-save-form,
             .profile-form-grid,
             .progress-strip,
-            .result-summary,
             .steps-grid,
             .plans-grid,
             .tips-grid,

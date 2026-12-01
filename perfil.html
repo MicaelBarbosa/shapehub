@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil do Usuário - ShapeHub</title>
-    <link rel="stylesheet" href="css/style.css?v=16">
+    <link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
     <div class="page-shell">
@@ -22,15 +22,37 @@
             <div class="header-actions">
                 <a class="btn btn-secondary" href="index.html#montar">Montar treino</a>
                 <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema"></button>
-                <a class="profile-avatar-link" href="perfil.html" aria-label="Abrir perfil do usuário">MS</a>
+                <a class="profile-avatar-link" href="perfil.html" aria-label="Abrir perfil do usuário" aria-current="page">MS</a>
             </div>
         </header>
 
         <main>
             <section class="profile-section profile-page">
-                <div class="section-heading">
-                    <h1 class="section-title">Perfil completo para uma experiência mais <span>personalizada</span>.</h1>
-                    <p>Uma área dedicada para reunir dados do usuário, objetivo atual e indicadores importantes da rotina.</p>
+                <div class="profile-toolbar">
+                    <div class="section-heading">
+                        <h1 class="section-title"><span class="profile-heading-compact">Meu <span>perfil</span></span><span class="profile-heading-full">Perfil completo para uma experiência mais <span>personalizada</span>.</span></h1>
+                        <p>Uma área dedicada para reunir dados do usuário, objetivo atual e indicadores importantes da rotina.</p>
+                    </div>
+                    <fieldset class="accent-picker" data-accent-picker>
+                        <legend>Cor de destaque</legend>
+                        <div class="accent-options">
+                            <label class="accent-option">
+                                <input type="radio" name="accent-color" value="orange" checked>
+                                <span class="accent-swatch" aria-hidden="true"></span>
+                                Laranja
+                            </label>
+                            <label class="accent-option">
+                                <input type="radio" name="accent-color" value="blue">
+                                <span class="accent-swatch" aria-hidden="true"></span>
+                                Azul
+                            </label>
+                            <label class="accent-option">
+                                <input type="radio" name="accent-color" value="green">
+                                <span class="accent-swatch" aria-hidden="true"></span>
+                                Verde
+                            </label>
+                        </div>
+                    </fieldset>
                 </div>
                 <div class="profile-layout">
                     <article class="profile-card">
@@ -216,7 +238,7 @@
         </footer>
     </div>
     <button class="back-to-top" type="button" data-back-to-top onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Voltar ao início">↑</button>
-    <script src="js/script.js?v=10"></script>
+    <script src="js/script.js?v=15"></script>
 </body>
 </html>
 

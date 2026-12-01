@@ -1,0 +1,212 @@
+.home-cover,
+.section-heading .home-about-intro,
+.home-method-title {
+    display: none;
+}
+
+.section-title .home-method-title,
+.section-title .method-original-title {
+    color: inherit;
+}
+
+@media (min-width: 981px) {
+    @font-face {
+        font-family: "Barlow Condensed";
+        src: url("../assets/barlow-condensed-800.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 800;
+        font-display: swap;
+    }
+
+    main {
+        --home-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    }
+
+    main .section-title {
+        font-family: var(--home-display);
+        font-size: 3.2rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    .hero {
+        display: flex;
+        align-items: center;
+        min-height: clamp(330px, calc(100svh - 168px), 590px);
+        padding-block: 34px;
+        background-color: #161a1b;
+        background-image: linear-gradient(90deg, rgba(8, 10, 11, 0.72), rgba(8, 10, 11, 0.26) 40%, transparent 65%), url("../assets/shapehub-capa-academia.jpg");
+        background-position: center 15%;
+        background-size: cover;
+    }
+
+    .hero-original-copy,
+    .hero-media {
+        display: none;
+    }
+
+    .home-cover {
+        display: grid;
+        justify-items: start;
+        gap: 16px;
+        max-width: min(49%, 480px);
+        color: #f7f7f2;
+    }
+
+    .home-cover h1 {
+        font-family: var(--home-display);
+        font-size: 7rem;
+        font-weight: 800;
+        line-height: 0.9;
+        overflow-wrap: anywhere;
+    }
+
+    .home-cover h1 span {
+        color: var(--accent-glow);
+    }
+
+    .home-cover p {
+        max-width: 39ch;
+        font-size: 1.2rem;
+        line-height: 1.55;
+    }
+
+    .home-cover .btn {
+        min-height: 52px;
+        margin-top: 6px;
+        padding-inline: 24px;
+        border-color: transparent;
+        background: var(--accent-glow);
+        color: #151817;
+        box-shadow: none;
+    }
+
+    .home-cover .btn:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 4px;
+    }
+
+    .about-section {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: start;
+        gap: 42px;
+        padding-block: 40px 56px;
+        border-block: 1px solid var(--line);
+        background: var(--surface);
+    }
+
+    .about-section .section-heading {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        margin: 0;
+    }
+
+    .about-section .section-heading p:not(.home-about-intro),
+    .about-section .about-main,
+    .about-card .method-icon,
+    .method-original-title,
+    .method .section-heading > p {
+        display: none;
+    }
+
+    .section-heading .home-about-intro {
+        display: block;
+        max-width: 31ch;
+        font-size: 1.12rem;
+    }
+
+    .about-layout {
+        display: contents;
+    }
+
+    .about-grid {
+        gap: 0;
+        min-width: 0;
+        padding-left: 26px;
+        border-left: 1px solid var(--line);
+    }
+
+    .about-card {
+        grid-template-columns: minmax(120px, 0.38fr) minmax(0, 0.62fr);
+        gap: 14px;
+        padding: 12px 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .about-card + .about-card {
+        border-top: 1px solid var(--line);
+    }
+
+    .about-card:first-child {
+        padding-top: 0;
+    }
+
+    .about-card:last-child {
+        padding-bottom: 0;
+    }
+
+    .about-card h3,
+    .about-card p {
+        grid-column: auto;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .about-card h3,
+    .method-card h3 {
+        font-family: var(--home-display);
+        font-size: 1.55rem;
+        font-weight: 800;
+        line-height: 1.16;
+    }
+
+    .method {
+        padding-block: 48px 60px;
+        border-block: 1px solid var(--line);
+    }
+
+    .home-method-title {
+        display: inline;
+    }
+
+    .method-grid {
+        gap: 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .method-card {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        align-content: start;
+        gap: 8px 12px;
+        padding: 20px 22px 0 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .method-card + .method-card {
+        padding-left: 22px;
+        border-left: 1px solid var(--line);
+    }
+
+    .method-card .method-icon {
+        grid-row: 1 / span 2;
+        width: 42px;
+        height: 38px;
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--accent-text);
+        font: 800 1.4rem/1 var(--home-display);
+    }
+
+    .method-card h3 {
+        margin: 0;
+    }
+}

@@ -1,8 +1,8 @@
 const loginPage = "login.html";
 const savedProfileKey = "shapehubUserProfile";
 const savedGoalsKey = "shapehubUserGoals";
-const savedWorkoutKey = "shapehubSavedWorkout";
 const savedThemeKey = "shapehubTheme";
+const savedAccentKey = "shapehubAccent";
 const savedAuthKey = "shapehubAuthUser";
 let currentGeneratedWorkout = null;
 
@@ -47,6 +47,34 @@ function setupThemeToggle() {
                 button.classList.remove("is-switching");
             }, 440);
         });
+    });
+}
+
+function setupAccentPreference() {
+    const options = document.querySelectorAll("[data-accent-picker] input");
+
+    function applyAccent(preference) {
+        const accent = ["orange", "blue", "green"].includes(preference) ? preference : "orange";
+        document.body.dataset.accent = accent;
+
+        options.forEach(function(option) {
+            option.checked = option.value === accent;
+        });
+    }
+
+    applyAccent(localStorage.getItem(savedAccentKey));
+
+    options.forEach(function(option) {
+        option.addEventListener("change", function() {
+            localStorage.setItem(savedAccentKey, option.value);
+            applyAccent(option.value);
+        });
+    });
+
+    window.addEventListener("storage", function(event) {
+        if (event.key === savedAccentKey) {
+            applyAccent(event.newValue);
+        }
     });
 }
 
@@ -417,6 +445,25 @@ function setupPageTransitions() {
     });
 }
 
+function setupCurrentNavSection() {
+    const links = Array.from(document.querySelectorAll('.site-header .nav-links a[href^="#"]'));
+    if (!links.length) return;
+
+    function updateCurrentSection() {
+        const current = links.find(link => link.getAttribute("href") === window.location.hash) ?? links[0];
+        for (const link of links) {
+            if (link === current) {
+                link.setAttribute("aria-current", "location");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+        }
+    }
+
+    window.addEventListener("hashchange", updateCurrentSection);
+    updateCurrentSection();
+}
+
 function setupScrollEffects() {
     const backToTop = document.querySelector("[data-back-to-top]");
 
@@ -596,36 +643,81 @@ function setupAuthPage() {
     setMode("login");
 }
 
-function saveWorkout(workout) {
-    localStorage.setItem(savedWorkoutKey, JSON.stringify(workout));
-}
+function setupWorkoutSaving() {
+    const form = document.getElementById("workoutSaveForm");
+    const target = document.getElementById("workoutSaveTarget");
+    const name = document.getElementById("workoutSaveName");
+    const note = document.getElementById("workoutSaveNote");
+    const status = document.getElementById("workoutSaveStatus");
+    const button = form.querySelector('button[type="submit"]');
+    let library;
 
-function getSavedWorkout() {
-    const savedWorkout = localStorage.getItem(savedWorkoutKey);
-
-    if (!savedWorkout) {
-        return null;
+    function refreshOptions(selectedId = target.value) {
+        library = getWorkoutLibrary();
+        target.replaceChildren(new Option("Nova ficha", ""), ...library.entries.map(entry => new Option(entry.name, entry.id)));
+        target.value = library.entries.some(entry => entry.id === selectedId) ? selectedId : "";
     }
 
-    return JSON.parse(savedWorkout);
-}
+    function updateActions() {
+        const existing = library.entries.find(entry => entry.id === target.value);
+        form.hidden = !currentGeneratedWorkout;
+        button.textContent = existing ? "Atualizar ficha" : "Salvar como nova";
+        note.hidden = !existing || !currentGeneratedWorkout
+            || getWorkoutPlanSignature(existing.workout) === getWorkoutPlanSignature(currentGeneratedWorkout);
+    }
 
-function buildWorkoutActions() {
-    return "<div class=\"result-actions\"><button class=\"btn btn-primary\" type=\"button\" data-save-workout>Salvar no meu perfil</button><a class=\"btn btn-secondary\" href=\"meu-treino.html\">Ver meu treino</a></div>";
-}
+    function showStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("is-error", isError);
+    }
 
-function setupWorkoutSaving() {
-    document.addEventListener("click", function(event) {
-        const saveButton = event.target.closest("[data-save-workout]");
+    target.addEventListener("change", function() {
+        name.value = library.entries.find(entry => entry.id === target.value)?.name ?? "";
+        showStatus("");
+        updateActions();
+    });
 
-        if (!saveButton || !currentGeneratedWorkout) {
+    name.addEventListener("input", () => showStatus(""));
+
+    form.addEventListener("submit", function(event) {
+        event.preventDefault();
+        if (!currentGeneratedWorkout) return;
+
+        const workoutName = name.value.trim();
+        if (!workoutName) {
+            showStatus("Digite um nome para a ficha.", true);
+            name.focus();
             return;
         }
 
-        saveWorkout(currentGeneratedWorkout);
-        saveButton.textContent = "Treino salvo";
-        saveButton.disabled = true;
+        try {
+            const updating = Boolean(target.value);
+            const result = saveWorkoutEntry(workoutName, currentGeneratedWorkout, target.value);
+            if (result.error) {
+                showStatus(result.error, true);
+                return;
+            }
+
+            refreshOptions(result.entry.id);
+            name.value = workoutName;
+            updateActions();
+            showStatus(updating ? "Ficha atualizada." : "Ficha salva.");
+        } catch (error) {
+            showStatus("Não foi possível salvar a ficha neste navegador.", true);
+        }
     });
+
+    window.addEventListener("storage", function(event) {
+        if (event.key !== workoutLibraryKey && event.key !== legacyWorkoutKey) return;
+        refreshOptions();
+        updateActions();
+    });
+
+    refreshOptions();
+    return function refreshSaveForm() {
+        showStatus("");
+        updateActions();
+    };
 }
 
 function renderSavedWorkoutPage() {
@@ -635,11 +727,25 @@ function renderSavedWorkoutPage() {
         return;
     }
 
-    const savedWorkout = getSavedWorkout();
+    const library = getWorkoutLibrary();
+    const selected = getSelectedWorkoutEntry(library);
 
-    if (!savedWorkout) {
-        return;
-    }
+    if (!selected) return;
+
+    const savedWorkout = selected.workout;
+    rememberSelectedWorkout(selected.id);
+    const picker = document.getElementById("workoutLibraryPicker");
+    const options = document.getElementById("workoutLibraryOptions");
+
+    options.replaceChildren(...library.entries.map(function(entry) {
+        const link = document.createElement("a");
+        link.className = "btn btn-secondary";
+        link.href = `meu-treino.html?ficha=${encodeURIComponent(entry.id)}`;
+        link.textContent = entry.name;
+        if (entry.id === selected.id) link.setAttribute("aria-current", "page");
+        return link;
+    }));
+    picker.hidden = false;
 
     const summary = "<div class=\"result-summary\"><div class=\"summary-item\"><span>Objetivo</span><strong>" + savedWorkout.goal + "</strong></div><div class=\"summary-item\"><span>Nível</span><strong>" + savedWorkout.level + "</strong></div><div class=\"summary-item\"><span>Frequência</span><strong>" + savedWorkout.days + " dias</strong></div><div class=\"summary-item\"><span>Tempo</span><strong>" + savedWorkout.duration + " min</strong></div><div class=\"summary-item\"><span>Local</span><strong>" + savedWorkout.place + "</strong></div></div>";
     const days = savedWorkout.plan.map(function(day, index) {
@@ -647,14 +753,17 @@ function renderSavedWorkoutPage() {
             return "<li>" + formatExerciseWithPrescription(exercise, savedWorkout.level) + "</li>";
         }).join("");
 
-        return "<article class=\"saved-day-card\"><h3>Dia " + (index + 1) + "</h3><p>" + day.title + "</p><ul>" + exercises + "</ul></article>";
+        const dayNumber = index + 1;
+        return "<article class=\"saved-day-card\"><h3>Dia " + dayNumber + "</h3><p>" + day.title + "</p><ul>" + exercises + "</ul><a class=\"btn btn-primary workout-day-action\" href=\"#dia-" + dayNumber + "\" data-workout-day=\"" + dayNumber + "\">Iniciar treino</a></article>";
     }).join("");
 
-    container.innerHTML = "<article class=\"saved-workout-header\"><div class=\"saved-workout-title\"><div><p class=\"eyebrow\">Treino atual</p><h2>" + savedWorkout.goal + " - " + savedWorkout.days + " dias por semana</h2><p>" + savedWorkout.insight + "</p></div><a class=\"btn btn-secondary\" href=\"index.html#montar\">Gerar outro</a></div>" + summary + "</article><div class=\"saved-days-grid\">" + days + "</div>";
+    container.innerHTML = "<article class=\"saved-workout-header\"><div class=\"saved-workout-title\"><div><p class=\"eyebrow\">Treino atual</p><h2 data-workout-name></h2><p>" + savedWorkout.insight + "</p></div><a class=\"btn btn-secondary\" href=\"index.html#montar\">Gerar outro</a></div>" + summary + formatEquipmentSummary(savedWorkout.equipment) + "</article><div class=\"saved-days-grid\">" + days + "</div>";
+    container.querySelector("[data-workout-name]").textContent = selected.name;
+    return selected;
 }
 
 function normalizeLevel(level) {
-    const normalized = String(level || "").toLowerCase();
+    const normalized = normalizeExerciseText(level || "");
 
     if (normalized.includes("avanc")) {
         return "avancado";
@@ -667,112 +776,150 @@ function normalizeLevel(level) {
     return "iniciante";
 }
 
-function getStrengthPrescription(level) {
-    const prescriptions = {
-        iniciante: "2 séries de 12 a 15 repetições",
-        intermediario: "3 séries de 10 a 12 repetições",
-        avancado: "4 séries de 8 a 10 repetições"
-    };
+const exercisePrescriptions = {
+    strength: {
+        iniciante: { count: 2, detail: "12 a 15 repetições" },
+        intermediario: { count: 3, detail: "10 a 12 repetições" },
+        avancado: { count: 4, detail: "8 a 10 repetições" }
+    },
+    cardio: {
+        iniciante: { count: 1, detail: "8 a 12 minutos em ritmo leve" },
+        intermediario: { count: 1, detail: "12 a 18 minutos em ritmo moderado" },
+        avancado: { count: 1, detail: "15 a 25 minutos com intervalos intensos" }
+    },
+    mobility: {
+        iniciante: { count: 2, detail: "30 segundos" },
+        intermediario: { count: 3, detail: "30 a 40 segundos" },
+        avancado: { count: 3, range: "3 a 4", detail: "40 segundos" }
+    }
+};
 
-    return prescriptions[normalizeLevel(level)];
+function normalizeExerciseText(value) {
+    return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-function getCardioPrescription(level) {
-    const prescriptions = {
-        iniciante: "8 a 12 minutos em ritmo leve",
-        intermediario: "12 a 18 minutos em ritmo moderado",
-        avancado: "15 a 25 minutos com intervalos intensos"
-    };
+function getExercisePrescription(exercise, level) {
+    const name = String(exercise).replace(/\s+-\s+\d+\s+(?:s[eé]ries?|rodadas?)\b.*$/i, "");
+    const normalized = normalizeExerciseText(name);
+    let type = "strength";
 
-    return prescriptions[normalizeLevel(level)];
+    if (/^(esteira|bike|eliptico|cardio|caminhada|corrida|polichinelos|corda|simulacao de corda|marcha|deslocamento lateral)\b/.test(normalized)) {
+        type = "cardio";
+    } else if (/mobilidade|alongamento|respiracao|prancha|dead bug|abdominal/.test(normalized) || /^(quadril|tornozelo|coluna toracica)$/.test(normalized)) {
+        type = "mobility";
+    }
+
+    return { name, type, ...exercisePrescriptions[type][normalizeLevel(level)] };
 }
 
-function getMobilityPrescription(level) {
-    const prescriptions = {
-        iniciante: "2 rodadas de 30 segundos",
-        intermediario: "3 rodadas de 30 a 40 segundos",
-        avancado: "3 a 4 rodadas de 40 segundos"
-    };
+function formatPrescription(prescription, count = prescription.range || prescription.count) {
+    if (prescription.type === "cardio") {
+        return prescription.detail;
+    }
 
-    return prescriptions[normalizeLevel(level)];
+    const unit = prescription.type === "mobility" ? "rodadas" : "séries";
+    return `${count} ${unit} de ${prescription.detail}`;
 }
 
 function formatExerciseWithPrescription(exercise, level) {
-    const cleanExercise = String(exercise)
-        .replace(/\s-\s\d+\sseries?/i, "")
-        .replace(/\s-\s\d+\srodadas?/i, "");
-    const lowerExercise = cleanExercise.toLowerCase();
-    const cardioTerms = ["esteira", "bike", "eliptico", "cardio", "caminhada", "corrida", "polichinelos", "corda"];
-    const mobilityTerms = ["mobilidade", "alongamento", "respiracao"];
-
-    if (cardioTerms.some(function(term) { return lowerExercise.includes(term); })) {
-        return cleanExercise + " - " + getCardioPrescription(level);
-    }
-
-    if (mobilityTerms.some(function(term) { return lowerExercise.includes(term); })) {
-        return cleanExercise + " - " + getMobilityPrescription(level);
-    }
-
-    if (lowerExercise.includes("prancha") || lowerExercise.includes("dead bug") || lowerExercise.includes("abdominal")) {
-        return cleanExercise + " - " + getMobilityPrescription(level);
-    }
-
-    return cleanExercise + " - " + getStrengthPrescription(level);
+    const prescription = getExercisePrescription(exercise, level);
+    return `${prescription.name} - ${formatPrescription(prescription)}`;
 }
 
-function adaptExerciseForPlace(exercise, place) {
-    if (place !== "casa") {
-        return exercise;
+const equipmentLabels = {
+    academia: "Academia completa",
+    halteres: "Halteres",
+    elastico: "Elástico",
+    corporal: "Sem equipamento"
+};
+
+const exercisesWithoutEquipment = new Set([
+    "afundo", "prancha", "prancha lateral", "abdominal", "mobilidade", "mobilidade de quadril",
+    "mobilidade toracica", "alongamento ativo", "dead bug", "quadril", "tornozelo", "coluna toracica",
+    "caminhada", "alongamento", "respiracao"
+]);
+
+const equipmentVariants = new Map([
+    [["supino reto", "supino", "supino maquina"], { halteres: "Supino no chão com halteres", elastico: "Pressão de peito com elástico", corporal: "Flexão de braços" }],
+    [["supino inclinado"], { halteres: "Supino no chão com halteres e pegada neutra", corporal: "Flexão de braços com joelhos apoiados" }],
+    [["crucifixo", "crossover"], { halteres: "Crucifixo no chão com halteres", elastico: "Crucifixo com elástico", corporal: "Flexão de braços com mãos afastadas" }],
+    [["puxada frontal", "puxada aberta", "puxada"], { elastico: "Remada sentada com elástico", halteres: "Remada curvada com halteres", corporal: "Retração das escápulas deitado" }],
+    [["pulldown"], { elastico: "Abertura de braços com elástico", halteres: "Pulôver no chão com halter", corporal: "Elevação de braços em Y, deitado" }],
+    [["remada baixa", "remada curvada", "remada"], { halteres: "Remada com halteres e cotovelos junto ao corpo", elastico: "Remada inclinada com elástico", corporal: "Elevação de braços em W, deitado" }],
+    [["remada unilateral"], { halteres: "Remada unilateral com halter", elastico: "Remada unilateral com elástico", corporal: "Elevação de braços em T, deitado" }],
+    [["desenvolvimento"], { halteres: "Desenvolvimento com halteres", elastico: "Desenvolvimento com elástico", corporal: "Elevação de braços acima da cabeça" }],
+    [["elevacao lateral"], { halteres: "Elevação lateral com halteres", elastico: "Elevação lateral com elástico", corporal: "Elevação lateral de braços sem carga" }],
+    [["triceps pulley", "triceps corda", "triceps testa"], { elastico: "Extensão de tríceps com elástico", halteres: "Extensão de tríceps com halter", corporal: "Flexão na parede com mãos próximas" }],
+    [["rosca direta", "rosca alternada", "rosca"], { halteres: "Rosca de bíceps com halteres", elastico: "Rosca de bíceps com elástico", corporal: "Flexão de cotovelos sem carga" }],
+    [["agachamento", "agachamento livre", "agachamento goblet", "agachamento guiado", "kettlebell"], { halteres: "Agachamento com halteres", elastico: "Agachamento com elástico", corporal: "Agachamento livre" }],
+    [["leg press"], { halteres: "Agachamento sumô com halter", elastico: "Agachamento sumô com elástico", corporal: "Agachamento sumô" }],
+    [["cadeira extensora"], { corporal: "Agachamento com pausa" }],
+    [["mesa flexora"], { corporal: "Ponte de glúteos" }],
+    [["stiff", "levantamento terra"], { halteres: "Levantamento terra romeno com halteres", elastico: "Levantamento terra com elástico", corporal: "Dobradiça de quadril sem carga" }],
+    [["panturrilha"], { halteres: "Elevação de panturrilhas com halteres", corporal: "Elevação de panturrilhas em pé" }],
+    [["abdominal cable"], { corporal: "Abdominal no chão" }],
+    [["esteira", "esteira leve", "esteira intervalada"], { corporal: "Caminhada no lugar" }],
+    [["bike", "bike 12 min", "bike 15 min", "bike moderada"], { corporal: "Marcha com elevação dos joelhos" }],
+    [["eliptico"], { corporal: "Deslocamento lateral sem salto" }],
+    [["step", "circuito leve"], { corporal: "Marcha lateral" }],
+    [["corda"], { corporal: "Simulação de corda sem salto" }],
+    [["exercicio corretivo"], { corporal: "Mobilidade de ombros" }]
+].flatMap(([names, variants]) => names.map(name => [name, variants])));
+
+function adaptExerciseForEquipment(exercise, available) {
+    const key = normalizeExerciseText(exercise);
+    if (exercisesWithoutEquipment.has(key)) return exercise;
+
+    const variants = equipmentVariants.get(key);
+    const match = variants && Object.entries(variants).find(([equipment]) => available.has(equipment));
+    return match?.[1] ?? null;
+}
+
+function formatEquipmentSummary(equipment) {
+    if (!Array.isArray(equipment)) return "";
+
+    const labels = equipment.filter(item => Object.hasOwn(equipmentLabels, item)).map(item => equipmentLabels[item]);
+    return labels.length ? `<p class="equipment-summary"><strong>Equipamentos</strong> ${labels.join(", ")}</p>` : "";
+}
+
+function setupWorkoutEquipment(form, onChange) {
+    const placeSelect = form.querySelector("#place");
+    const group = form.querySelector("#workoutEquipment");
+    const gymOption = group.querySelector("[data-gym-equipment]");
+    const options = Array.from(group.querySelectorAll('input[name="equipment"]'));
+    const selections = { academia: ["academia"], casa: ["corporal"] };
+    const isPreset = value => value === "academia" || value === "corporal";
+
+    function syncOptions() {
+        const isHome = placeSelect.value === "casa";
+        gymOption.hidden = isHome;
+
+        for (const option of options) {
+            option.disabled = isHome && option.value === "academia";
+            option.checked = selections[placeSelect.value].includes(option.value);
+        }
     }
 
-    const homeOptions = {
-        "Supino reto": "Flexão de braços",
-        "Supino inclinado": "Flexão inclinada",
-        "Supino": "Flexão de braços",
-        "Supino maquina": "Flexão de braços",
-        "Supino máquina": "Flexão de braços",
-        "Crucifixo": "Crucifixo com garrafas ou halteres",
-        "Crossover": "Flexão aberta",
-        "Puxada frontal": "Remada com toalha ou elástico",
-        "Puxada aberta": "Remada com elástico",
-        "Pulldown": "Puxada com elástico",
-        "Remada baixa": "Remada com mochila",
-        "Remada curvada": "Remada com mochila",
-        "Remada unilateral": "Remada unilateral com mochila",
-        "Remada": "Remada com mochila",
-        "Desenvolvimento": "Desenvolvimento com mochila",
-        "Elevacao lateral": "Elevação lateral com garrafas",
-        "Elevação lateral": "Elevação lateral com garrafas",
-        "Triceps pulley": "Triceps banco",
-        "Tríceps pulley": "Tríceps banco",
-        "Triceps corda": "Triceps banco",
-        "Tríceps corda": "Tríceps banco",
-        "Triceps testa": "Tríceps acima da cabeça",
-        "Tríceps testa": "Tríceps acima da cabeça",
-        "Rosca direta": "Rosca com mochila",
-        "Rosca alternada": "Rosca com garrafas",
-        "Rosca": "Rosca com mochila",
-        "Agachamento": "Agachamento livre",
-        "Agachamento guiado": "Agachamento livre",
-        "Agachamento goblet": "Agachamento com mochila",
-        "Leg press": "Agachamento sumo",
-        "Cadeira extensora": "Agachamento isométrico",
-        "Mesa flexora": "Ponte de glúteos",
-        "Stiff": "Stiff com mochila",
-        "Panturrilha": "Panturrilha em pé",
-        "Bike": "Polichinelos",
-        "Bike 12 min": "Polichinelos por 8 a 12 min",
-        "Bike 15 min": "Polichinelos por 12 a 15 min",
-        "Esteira": "Caminhada ou corrida estacionária",
-        "Esteira leve": "Caminhada leve",
-        "Esteira intervalada": "Corrida estacionária intervalada",
-        "Eliptico": "Corrida estacionária",
-        "Kettlebell": "Agachamento com mochila",
-        "Step": "Subida no degrau",
-        "Corda": "Simulação de corda"
-    };
+    placeSelect.addEventListener("change", function() {
+        syncOptions();
+        onChange();
+    });
 
-    return homeOptions[exercise] || exercise;
+    group.addEventListener("change", function(event) {
+        const changed = event.target;
+        let selected = options.filter(option => option.checked && !option.disabled).map(option => option.value);
+
+        if (changed.checked) {
+            selected = isPreset(changed.value) ? [changed.value] : selected.filter(value => !isPreset(value));
+        }
+
+        selections[placeSelect.value] = selected.length ? selected : ["corporal"];
+        syncOptions();
+        onChange();
+    });
+
+    syncOptions();
+    return () => selections[placeSelect.value];
 }
 
         const templates = {
@@ -857,31 +1004,18 @@ function adaptExerciseForPlace(exercise, place) {
         const workoutForm = document.getElementById("workoutForm");
 
         if (workoutForm) {
-        currentGeneratedWorkout = {
-            goal: "Hipertrofia",
-            level: "Iniciante",
-            profile: "Iniciando",
-            days: "3",
-            duration: "45",
-            place: "Academia",
-            insight: "Rotina equilibrada para criar consistência, com volume moderado e exercícios fáceis de acompanhar.",
-            plan: [
-                { title: "Peito, ombros e tríceps", exercises: ["Supino reto", "Desenvolvimento", "Tríceps pulley"] },
-                { title: "Costas e bíceps", exercises: ["Puxada frontal", "Remada baixa", "Rosca direta"] },
-                { title: "Pernas completas e core", exercises: ["Agachamento guiado", "Mesa flexora", "Prancha"] }
-            ]
-        };
+        const getEquipment = setupWorkoutEquipment(workoutForm, renderWorkout);
+        const refreshSaveForm = setupWorkoutSaving();
 
-        workoutForm.addEventListener("submit", function(event) {
-            event.preventDefault();
-
+        function renderWorkout() {
             const goal = document.getElementById("goal").value;
             const level = document.getElementById("level").value;
             const days = document.getElementById("days").value;
             const profile = document.getElementById("profile").value;
             const duration = document.getElementById("duration").value;
             const place = document.getElementById("place").value;
-            const result = document.getElementById("workoutResult");
+            const equipment = getEquipment();
+            const result = document.getElementById("workoutPreview");
             const plan = templates[goal][days];
             const intensity = {
                 iniciante: "2 a 3 séries por exercício, descanso de 60 a 90 segundos.",
@@ -917,20 +1051,24 @@ function adaptExerciseForPlace(exercise, place) {
                 45: "Tempo ideal para treinar com calma, aquecer bem e finalizar sem pressa.",
                 60: "Com mais tempo, inclua aquecimento, exercícios acessórios e alongamento leve no final."
             };
-            const placeAdvice = {
-                academia: "Use máquinas e pesos livres para ajustar carga com mais precisão.",
-                casa: "Se treinar em casa, adapte os movimentos para peso corporal, elásticos ou halteres simples."
-            };
-
-            const adaptedPlan = plan.map(function(day) {
+            const available = new Set([...equipment, "corporal"]);
+            const adaptedPlan = available.has("academia") ? plan : plan.map(function(day) {
                 return {
                     title: day.title,
                     exercises: day.exercises.map(function(exercise) {
-                        return adaptExerciseForPlace(exercise, place);
+                        return adaptExerciseForEquipment(exercise, available);
                     })
                 };
             });
-            const insightText = profileAdvice[profile] + " " + durationAdvice[duration] + " " + placeAdvice[place];
+
+            if (adaptedPlan.some(day => day.exercises.includes(null))) {
+                currentGeneratedWorkout = null;
+                result.textContent = "Não há uma alternativa para todos os exercícios com essa seleção. Tente outro objetivo ou ajuste os equipamentos.";
+                refreshSaveForm();
+                return;
+            }
+
+            const insightText = profileAdvice[profile] + " " + durationAdvice[duration];
             currentGeneratedWorkout = {
                 goal: goalLabels[goal],
                 level: levelLabels[level],
@@ -938,6 +1076,7 @@ function adaptExerciseForPlace(exercise, place) {
                 days: days,
                 duration: duration,
                 place: placeLabels[place],
+                equipment,
                 insight: insightText,
                 plan: adaptedPlan
             };
@@ -947,22 +1086,30 @@ function adaptExerciseForPlace(exercise, place) {
             const insight = "<div class=\"plan-insight\"><strong>Leitura do plano para " + profileLabels[profile] + "</strong><p>" + insightText + "</p></div>";
             const note = "<p class=\"workout-note\">Use a sugestão como base acadêmica do projeto. Na vida real, treino deve respeitar orientação profissional e limites individuais.</p>";
 
-            result.innerHTML = progress + summary + insight + adaptedPlan.map(function(day, index) {
+            result.innerHTML = progress + summary + formatEquipmentSummary(equipment) + insight + adaptedPlan.map(function(day, index) {
                 const exercises = day.exercises.map(function(exercise) {
                     return "<li>" + formatExerciseWithPrescription(exercise, level) + "</li>";
                 }).join("");
 
                 return "<article class=\"workout-day\"><h3>Dia " + (index + 1) + "</h3><p>" + day.title + ". " + intensity[level] + "</p><ul>" + exercises + "</ul></article>";
-            }).join("") + note + buildWorkoutActions();
+            }).join("") + note;
+            refreshSaveForm();
+        }
+
+        workoutForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+            renderWorkout();
         });
+        renderWorkout();
         }
 
 setupUserProfile();
 setupUserGoals();
 setupAuthState();
-setupWorkoutSaving();
-renderSavedWorkoutPage();
+const selectedWorkoutEntry = renderSavedWorkoutPage();
 setupPageTransitions();
+setupCurrentNavSection();
 setupThemeToggle();
+setupAccentPreference();
 setupScrollEffects();
 setupAuthPage();

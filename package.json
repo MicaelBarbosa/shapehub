@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check database.js && node --check password.js && node --check js/script.js"
+    "check": "node --check server.js && node --check database.js && node --check password.js && node --check js/script.js && node --check js/workout-library.js && node --check js/workout-session.js"
   },
   "dependencies": {},
   "engines": {

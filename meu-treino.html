@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Meu Treino - ShapeHub</title>
-    <link rel="stylesheet" href="css/style.css?v=16">
+    <link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
     <div class="page-shell">
@@ -15,7 +15,7 @@
                 <a href="index.html#painel">Painel</a>
                 <a href="index.html#montar">Montar treino</a>
                 <a href="perfil.html">Perfil</a>
-                <a href="meu-treino.html">Meu treino</a>
+                <a href="meu-treino.html" aria-current="page">Meu treino</a>
             </nav>
             <div class="header-actions">
                 <a class="btn btn-secondary" href="index.html#montar">Novo treino</a>
@@ -28,8 +28,12 @@
             <section class="workout-page">
                 <div class="section-heading">
                     <h1 class="section-title">Meu treino <span>salvo</span>.</h1>
-                    <p>A rotina salva no simulador aparece aqui para consulta rápida durante a semana.</p>
+                    <p>Escolha uma ficha salva no simulador para consultar ou começar o treino.</p>
                 </div>
+                <nav class="workout-library" id="workoutLibraryPicker" aria-labelledby="workoutLibraryTitle" hidden>
+                    <h2 id="workoutLibraryTitle">Minhas fichas</h2>
+                    <div class="workout-library-options" id="workoutLibraryOptions"></div>
+                </nav>
                 <div class="saved-workout-shell" id="savedWorkoutView" aria-live="polite">
                     <article class="empty-workout">
                         <p class="eyebrow">Nenhum treino salvo</p>
@@ -38,6 +42,60 @@
                         <a class="btn btn-primary" href="index.html#montar">Montar treino</a>
                     </article>
                 </div>
+                <section class="workout-session" id="workoutSession" aria-labelledby="workoutSessionTitle" hidden>
+                    <header class="workout-session-header">
+                        <div>
+                            <p class="eyebrow">Modo treino</p>
+                            <h2 id="workoutSessionTitle" tabindex="-1"></h2>
+                        </div>
+                        <a class="btn btn-secondary" href="#ficha">Voltar à ficha</a>
+                    </header>
+                    <details class="workout-warmup" id="workoutWarmup">
+                        <summary>Aquecimento guiado <span id="workoutWarmupBadge" hidden>Concluído</span></summary>
+                        <div class="workout-warmup-body">
+                            <p id="workoutWarmupFirstExercise"></p>
+                            <ol id="workoutWarmupSteps"></ol>
+                            <a id="workoutWarmupSource" class="workout-warmup-source" target="_blank" rel="noopener noreferrer"></a>
+                            <div class="workout-warmup-controls">
+                                <div>
+                                    <p id="workoutWarmupClock" class="workout-warmup-clock" role="timer" aria-label="Tempo de aquecimento">05:00</p>
+                                    <p id="workoutWarmupStatus" class="workout-warmup-status" role="status"></p>
+                                </div>
+                                <button class="btn btn-secondary" type="button" id="workoutWarmupToggle">Iniciar aquecimento</button>
+                            </div>
+                            <div class="workout-warmup-actions">
+                                <label class="workout-set"><input type="checkbox" id="workoutWarmupDone">Aquecimento feito</label>
+                                <button class="btn btn-secondary" type="button" id="workoutWarmupContinue">Ir para os exercícios</button>
+                            </div>
+                        </div>
+                    </details>
+                    <div class="workout-session-progress">
+                        <p id="workoutSessionProgressLabel" role="status"></p>
+                        <progress id="workoutSessionProgress" aria-label="Progresso do treino"></progress>
+                        <button class="btn btn-secondary" type="button" id="workoutRestart" hidden>Recomeçar dia</button>
+                    </div>
+                    <div class="workout-session-layout">
+                        <div id="workoutSessionExercises" class="workout-session-exercises"></div>
+                        <aside class="workout-rest" aria-labelledby="workoutRestTitle">
+                            <h3 id="workoutRestTitle">Descanso</h3>
+                            <p class="workout-rest-clock" id="workoutRestClock" role="timer" aria-label="Tempo restante">01:00</p>
+                            <p class="workout-rest-status" id="workoutRestStatus" role="status"></p>
+                            <div class="workout-rest-controls">
+                                <button class="btn btn-primary" type="button" id="workoutRestToggle">Iniciar</button>
+                                <button class="btn btn-secondary" type="button" id="workoutRestSkip" disabled>Pular</button>
+                            </div>
+                            <label class="workout-rest-duration" for="workoutRestDuration">
+                                Próximo descanso
+                                <select id="workoutRestDuration">
+                                    <option value="30">30 s</option>
+                                    <option value="60" selected>1 min</option>
+                                    <option value="90">1 min 30 s</option>
+                                    <option value="120">2 min</option>
+                                </select>
+                            </label>
+                        </aside>
+                    </div>
+                </section>
             </section>
         </main>
 
@@ -46,8 +104,42 @@
             <p><a href="index.html#inicio">Voltar para a página inicial</a></p>
         </footer>
     </div>
+    <template id="workoutSetRecordTemplate">
+        <fieldset class="workout-set-record" data-set-record>
+            <legend></legend>
+            <p class="workout-set-previous" data-set-previous hidden></p>
+            <div class="workout-set-fields">
+                <label>
+                    Carga (kg)
+                    <input type="number" min="0" step="any" inputmode="decimal" data-set-field="load">
+                </label>
+                <label>
+                    Repetições
+                    <input type="number" min="1" step="1" inputmode="numeric" data-set-field="reps">
+                </label>
+                <label>
+                    Esforço
+                    <select data-set-field="effort">
+                        <option value="">Selecionar</option>
+                        <option value="leve">Leve</option>
+                        <option value="moderado">Moderado</option>
+                        <option value="alto">Alto</option>
+                    </select>
+                </label>
+            </div>
+            <p class="workout-set-error" data-set-error role="status" hidden>Informe uma carga a partir de 0 kg e repetições em números inteiros a partir de 1.</p>
+        </fieldset>
+    </template>
+    <template id="workoutEquipmentTemplate">
+        <label class="workout-equipment-field">
+            Regulagem do aparelho
+            <input type="text" maxlength="120" placeholder="Ex.: banco na posição 3" data-equipment-setting>
+        </label>
+    </template>
     <button class="back-to-top" type="button" data-back-to-top onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Voltar ao início">↑</button>
-    <script src="js/script.js?v=10"></script>
+    <script src="js/workout-library.js?v=1"></script>
+    <script src="js/script.js?v=15"></script>
+    <script src="js/workout-session.js?v=6"></script>
 </body>
 </html>
 

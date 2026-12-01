@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ShapeHub - Treinos inteligentes para sua rotina</title>
-    <link rel="stylesheet" href="css/style.css?v=16">
+    <link rel="stylesheet" href="css/style.css?v=25">
+    <link rel="stylesheet" href="css/home.css?v=1">
+    <link rel="preload" as="image" href="assets/shapehub-capa-academia.jpg" media="(min-width: 981px)">
 </head>
 <body>
     <div class="page-shell">
@@ -30,7 +32,12 @@
 
         <main>
             <section id="inicio" class="hero">
-                <div>
+                <div class="home-cover">
+                    <h1>Shape<span>Hub</span></h1>
+                    <p>Monte um treino para a academia ou para casa, de acordo com seu nível e com os equipamentos que você tem.</p>
+                    <a class="btn btn-primary" href="#montar">Montar treino</a>
+                </div>
+                <div class="hero-original-copy">
                     <p class="eyebrow">Treino personalizado em minutos</p>
                     <h1>Seu plano de academia com mais clareza, ritmo e resultado.</h1>
                     <p class="hero-copy">
@@ -85,6 +92,7 @@
                 <div class="section-heading">
                     <h2 class="section-title">Sobre o <span>ShapeHub</span>.</h2>
                     <p>O ShapeHub é um projeto acadêmico pensado para simular uma plataforma simples de organização de treinos.</p>
+                    <p class="home-about-intro">Projeto acadêmico de organização de treinos.</p>
                 </div>
                 <div class="about-layout">
                     <article class="about-main">
@@ -172,7 +180,7 @@
 
             <section id="metodo" class="method">
                 <div class="section-heading">
-                    <h2 class="section-title">Como o ShapeHub transforma respostas em <span>rotina</span>.</h2>
+                    <h2 class="section-title"><span class="home-method-title">Como o ShapeHub monta sua <span>rotina</span></span><span class="method-original-title">Como o ShapeHub transforma respostas em <span>rotina</span>.</span></h2>
                     <p>A página explica a lógica do produto antes de pedir cadastro, deixando o projeto mais claro para quem avalia.</p>
                 </div>
                 <div class="method-grid">
@@ -247,73 +255,45 @@
                                 <option value="casa">Casa</option>
                             </select>
                         </div>
+                        <fieldset class="equipment-fieldset" id="workoutEquipment">
+                            <legend>Equipamentos disponíveis</legend>
+                            <div class="equipment-options">
+                                <label class="equipment-option" data-gym-equipment>
+                                    <input type="checkbox" name="equipment" value="academia" checked> Academia completa
+                                </label>
+                                <label class="equipment-option">
+                                    <input type="checkbox" name="equipment" value="halteres"> Halteres
+                                </label>
+                                <label class="equipment-option">
+                                    <input type="checkbox" name="equipment" value="elastico"> Elástico
+                                </label>
+                                <label class="equipment-option">
+                                    <input type="checkbox" name="equipment" value="corporal"> Sem equipamento
+                                </label>
+                            </div>
+                        </fieldset>
                         <button class="btn btn-primary" type="submit">Gerar sugestão</button>
                     </form>
                 </div>
-                <div class="builder-panel result-box" id="workoutResult" aria-live="polite">
-                    <div class="progress-strip" aria-label="Etapas do plano">
-                        <span>1. Perfil</span>
-                        <span>2. Objetivo</span>
-                        <span>3. Rotina</span>
-                    </div>
-                    <div class="result-summary">
-                        <div class="summary-item">
-                            <span>Objetivo</span>
-                            <strong>Hipertrofia</strong>
+                <div class="builder-panel result-box" id="workoutResult">
+                    <div class="workout-preview" id="workoutPreview" aria-live="polite"></div>
+                    <form class="workout-save-form" id="workoutSaveForm" hidden>
+                        <h3>Salvar ficha</h3>
+                        <div class="field">
+                            <label for="workoutSaveTarget">Salvar em</label>
+                            <select id="workoutSaveTarget"><option value="">Nova ficha</option></select>
                         </div>
-                        <div class="summary-item">
-                            <span>Nível</span>
-                            <strong>Iniciante</strong>
+                        <div class="field">
+                            <label for="workoutSaveName">Nome da ficha</label>
+                            <input id="workoutSaveName" type="text" maxlength="60" placeholder="Ex.: Casa com halteres" required>
                         </div>
-                        <div class="summary-item">
-                            <span>Frequência</span>
-                            <strong>3 dias</strong>
+                        <p class="workout-save-note" id="workoutSaveNote" hidden>A atualização deste plano reinicia as marcações desta ficha.</p>
+                        <div class="result-actions">
+                            <button class="btn btn-primary" type="submit">Salvar como nova</button>
+                            <a class="btn btn-secondary" href="meu-treino.html">Ver minhas fichas</a>
                         </div>
-                        <div class="summary-item">
-                            <span>Tempo</span>
-                            <strong>45 min</strong>
-                        </div>
-                        <div class="summary-item">
-                            <span>Local</span>
-                            <strong>Academia</strong>
-                        </div>
-                    </div>
-                    <div class="plan-insight">
-                        <strong>Leitura do plano</strong>
-                        <p>Rotina equilibrada para criar consistência, com volume moderado e exercícios fáceis de acompanhar.</p>
-                    </div>
-                    <article class="workout-day">
-                        <h3>Dia 1</h3>
-                        <p>Peito, ombros e tríceps com foco em movimentos compostos.</p>
-                        <ul>
-                            <li>Supino reto - 3 séries</li>
-                            <li>Desenvolvimento - 3 séries</li>
-                            <li>Tríceps pulley - 3 séries</li>
-                        </ul>
-                    </article>
-                    <article class="workout-day">
-                        <h3>Dia 2</h3>
-                        <p>Costas e bíceps com progressão de carga controlada.</p>
-                        <ul>
-                            <li>Puxada frontal - 3 séries</li>
-                            <li>Remada baixa - 3 séries</li>
-                            <li>Rosca direta - 3 séries</li>
-                        </ul>
-                    </article>
-                    <article class="workout-day">
-                        <h3>Dia 3</h3>
-                        <p>Pernas completas e core para estabilidade.</p>
-                        <ul>
-                            <li>Agachamento guiado - 3 séries</li>
-                            <li>Mesa flexora - 3 séries</li>
-                            <li>Prancha - 3 rodadas</li>
-                        </ul>
-                    </article>
-                    <p class="workout-note">Use a sugestão como base acadêmica do projeto. Na vida real, treino deve respeitar orientação profissional e limites individuais.</p>
-                    <div class="result-actions">
-                        <button class="btn btn-primary" type="button" data-save-workout>Salvar no meu perfil</button>
-                        <a class="btn btn-secondary" href="meu-treino.html">Ver meu treino</a>
-                    </div>
+                        <p class="workout-save-status" id="workoutSaveStatus" role="status"></p>
+                    </form>
                 </div>
             </section>
 
@@ -415,7 +395,8 @@
         </footer>
     </div>
     <button class="back-to-top" type="button" data-back-to-top onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Voltar ao início">↑</button>
-    <script src="js/script.js?v=10"></script>
+    <script src="js/workout-library.js?v=1"></script>
+    <script src="js/script.js?v=15"></script>
 </body>
 </html>
 
