@@ -2,7 +2,6 @@ const loginPage = "login.html";
 const savedProfileKey = "shapehubUserProfile";
 const savedGoalsKey = "shapehubUserGoals";
 const savedThemeKey = "shapehubTheme";
-const savedAccentKey = "shapehubAccent";
 const savedAuthKey = "shapehubAuthUser";
 const legacyProfileKeys = new Set([
     savedProfileKey, savedGoalsKey, "shapehubWorkoutLibrary", "shapehubSavedWorkout",
@@ -53,34 +52,6 @@ function setupThemeToggle() {
                 button.classList.remove("is-switching");
             }, 440);
         });
-    });
-}
-
-function setupAccentPreference() {
-    const options = document.querySelectorAll("[data-accent-picker] input");
-
-    function applyAccent(preference) {
-        const accent = ["orange", "blue", "green"].includes(preference) ? preference : "orange";
-        document.body.dataset.accent = accent;
-
-        options.forEach(function(option) {
-            option.checked = option.value === accent;
-        });
-    }
-
-    applyAccent(localStorage.getItem(savedAccentKey));
-
-    options.forEach(function(option) {
-        option.addEventListener("change", function() {
-            localStorage.setItem(savedAccentKey, option.value);
-            applyAccent(option.value);
-        });
-    });
-
-    window.addEventListener("storage", function(event) {
-        if (event.key === savedAccentKey) {
-            applyAccent(event.newValue);
-        }
     });
 }
 
@@ -571,7 +542,9 @@ function setupScrollEffects() {
         document.body.classList.toggle("has-scrolled", hasScrolled);
 
         if (backToTop) {
-            backToTop.classList.toggle("is-visible", window.scrollY > 520);
+            const visible = window.scrollY > 520;
+            backToTop.classList.toggle("is-visible", visible);
+            backToTop.inert = !visible;
         }
     }
 
@@ -580,7 +553,10 @@ function setupScrollEffects() {
     updateScrollState();
 
     if (backToTop) {
-        backToTop.addEventListener("click", function() {
+        backToTop.addEventListener("click", function(event) {
+            if (event.detail === 0) {
+                document.getElementById("inicio")?.focus({ preventScroll: true });
+            }
             window.scrollTo({
                 top: 0,
                 behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
@@ -1193,6 +1169,5 @@ const selectedWorkoutEntry = renderSavedWorkoutPage();
 setupPageTransitions();
 setupCurrentNavSection();
 setupThemeToggle();
-setupAccentPreference();
 setupScrollEffects();
 setupAuthPage();
