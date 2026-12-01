@@ -4,17 +4,23 @@ const savedGoalsKey = "shapehubUserGoals";
 const savedThemeKey = "shapehubTheme";
 const savedAccentKey = "shapehubAccent";
 const savedAuthKey = "shapehubAuthUser";
+const legacyProfileKeys = new Set([
+    savedProfileKey, savedGoalsKey, "shapehubWorkoutLibrary", "shapehubSavedWorkout",
+    "shapehubWorkoutSessions", "shapehubEquipmentSettings"
+]);
 let currentGeneratedWorkout = null;
 
 const defaultUserProfile = {
-    name: "Micael Santos",
-    age: "19",
-    height: "176",
-    weight: "72",
-    type: "Retomada",
-    goal: "Ganhar massa",
-    availability: "45 min por treino",
-    target: "+3 kg de massa magra",
+    name: "Seu perfil",
+    age: "",
+    height: "",
+    weight: "",
+    type: "",
+    goal: "",
+    availability: "",
+    target: "",
+    initialWeight: "",
+    weightUpdatedAt: "",
     image: ""
 };
 
@@ -111,27 +117,69 @@ function calculateBmi(weightValue, heightValue) {
 }
 
 function getSavedProfile() {
-    const savedProfile = localStorage.getItem(savedProfileKey);
-
-    if (!savedProfile) {
-        return defaultUserProfile;
+    const savedProfile = readLocalData(savedProfileKey);
+    const name = getSavedAuthUser()?.name || defaultUserProfile.name;
+    const profile = { ...defaultUserProfile, name };
+    for (const key of Object.keys(profile)) {
+        if (typeof savedProfile?.[key] === "string") profile[key] = savedProfile[key];
     }
-
-    return Object.assign({}, defaultUserProfile, JSON.parse(savedProfile));
+    profile.name = profile.name.trim() || name;
+    if (profile.type === "Evolucao constante") profile.type = "Evolução constante";
+    return profile;
 }
 
-function getSavedAuthUser() {
-    const savedAuth = localStorage.getItem(savedAuthKey);
-
-    if (!savedAuth) {
-        return null;
-    }
-
+function readStoredJson(storage, key) {
     try {
-        return JSON.parse(savedAuth);
+        return JSON.parse(storage.getItem(key));
     } catch (error) {
         return null;
     }
+}
+
+function storedUser(storage) {
+    const user = readStoredJson(storage, savedAuthKey);
+    return typeof user?.id === "string" && user.id && typeof user.name === "string"
+        ? { id: user.id, name: user.name }
+        : null;
+}
+
+function getSavedAuthUser() {
+    return storedUser(sessionStorage);
+}
+
+function userStorageKey(key, user = getSavedAuthUser()) {
+    return user ? "shapehub:user:" + encodeURIComponent(user.id) + ":" + key : key;
+}
+
+function readLocalData(key) {
+    return readStoredJson(localStorage, userStorageKey(key));
+}
+
+function saveLocalData(key, value) {
+    localStorage.setItem(userStorageKey(key), JSON.stringify(value));
+}
+
+function migrateLegacyAccount() {
+    const previousUser = storedUser(localStorage);
+    if (!previousUser) return;
+
+    for (const key of Object.keys(localStorage)) {
+        if (!legacyProfileKeys.has(key) && !key.startsWith("shapehubWorkoutSessions:")) continue;
+        const scopedKey = userStorageKey(key, previousUser);
+        try {
+            if (localStorage.getItem(scopedKey) === null) {
+                localStorage.setItem(scopedKey, localStorage.getItem(key));
+            }
+            localStorage.removeItem(key);
+        } catch (error) {
+            return;
+        }
+    }
+    if (!getSavedAuthUser() && sessionStorage.getItem("shapehubSessionActive") === "true") {
+        saveLoggedUser(previousUser);
+    }
+    localStorage.removeItem(savedAuthKey);
+    sessionStorage.removeItem("shapehubSessionActive");
 }
 
 async function requestAuth(endpoint, user) {
@@ -145,29 +193,22 @@ async function requestAuth(endpoint, user) {
     const payload = await response.json();
 
     if (!response.ok) {
-        throw new Error(payload.message || "Não foi possível concluir a ação.");
+        const error = new Error(payload.message || "Não foi possível concluir a ação.");
+        error.status = response.status;
+        throw error;
     }
 
     return payload.user;
 }
 
 function saveLoggedUser(user) {
-    localStorage.setItem(savedAuthKey, JSON.stringify(user));
-    sessionStorage.setItem("shapehubSessionActive", "true");
-
-    if (user.name) {
-        const profile = Object.assign({}, getSavedProfile(), {
-            name: user.name
-        });
-
-        localStorage.setItem(savedProfileKey, JSON.stringify(profile));
-    }
+    sessionStorage.setItem(savedAuthKey, JSON.stringify({ id: user.id, name: user.name }));
 }
 
 function setupAuthState() {
     const savedUser = getSavedAuthUser();
-    const isLoggedIn = Boolean(savedUser) && sessionStorage.getItem("shapehubSessionActive") === "true";
-    const displayName = savedUser && savedUser.name ? savedUser.name : getSavedProfile().name;
+    const isLoggedIn = Boolean(savedUser);
+    const displayName = getSavedProfile().name;
 
     document.body.classList.toggle("is-logged-in", isLoggedIn);
     document.querySelectorAll("[data-login], [data-auth-guest]").forEach(function(element) {
@@ -181,18 +222,16 @@ function setupAuthState() {
     });
     document.querySelectorAll("[data-logout]").forEach(function(button) {
         button.addEventListener("click", function() {
-            sessionStorage.removeItem("shapehubSessionActive");
+            sessionStorage.removeItem(savedAuthKey);
             window.location.href = loginPage;
         });
     });
 }
 
 function setText(selector, value) {
-    const element = document.querySelector(selector);
-
-    if (element) {
+    document.querySelectorAll(selector).forEach(function(element) {
         element.textContent = value;
-    }
+    });
 }
 
 function renderAvatarElement(element, initials, image) {
@@ -200,7 +239,7 @@ function renderAvatarElement(element, initials, image) {
         return;
     }
 
-    element.innerHTML = "";
+    element.replaceChildren();
 
     if (image) {
         const img = document.createElement("img");
@@ -213,16 +252,22 @@ function renderAvatarElement(element, initials, image) {
     element.textContent = initials;
 }
 
-function resizeProfileImage(file, callback) {
+function resizeProfileImage(file, callback, onError) {
     const reader = new FileReader();
+    reader.addEventListener("error", onError);
 
     reader.addEventListener("load", function() {
         const image = new Image();
+        image.addEventListener("error", onError);
 
         image.addEventListener("load", function() {
             const canvas = document.createElement("canvas");
             const size = 512;
             const context = canvas.getContext("2d");
+            if (!context) {
+                onError();
+                return;
+            }
             const sourceSize = Math.min(image.width, image.height);
             const sourceX = (image.width - sourceSize) / 2;
             const sourceY = (image.height - sourceSize) / 2;
@@ -261,20 +306,28 @@ function fillProfileForm(profile) {
 }
 
 function renderUserProfile(profile) {
-    const initials = getInitials(profile.name);
-    const description = "Foco em " + profile.goal.toLowerCase() + ", perfil " + profile.type.toLowerCase() + " e disponibilidade de " + profile.availability + ".";
+    const initials = profile.name === defaultUserProfile.name ? "SH" : getInitials(profile.name);
+    const description = [profile.goal, profile.type, profile.availability].filter(Boolean).join(" · ");
+    const initialWeight = profile.initialWeight || profile.weight;
+    const difference = initialWeight && profile.weight ? Number(profile.weight) - Number(initialWeight) : NaN;
+    const weightDate = new Date(profile.weightUpdatedAt);
+    const formatWeight = (value) => value && Number.isFinite(Number(value)) ? Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " kg" : "--";
 
     renderAvatarElement(document.querySelector("[data-profile-avatar]"), initials, profile.image);
     setText("[data-profile-name]", profile.name);
+    setText("[data-auth-user-name]", profile.name);
     setText("[data-profile-description]", description);
-    setText("[data-profile-age]", profile.age + " anos");
+    setText("[data-profile-age]", profile.age ? profile.age + " anos" : "--");
     setText("[data-profile-height]", formatHeight(profile.height));
-    setText("[data-profile-weight]", profile.weight + " kg");
-    setText("[data-profile-type]", profile.type);
-    setText("[data-profile-goal]", profile.goal);
-    setText("[data-profile-availability]", profile.availability);
+    setText("[data-profile-weight]", formatWeight(profile.weight));
+    setText("[data-profile-initial-weight]", formatWeight(initialWeight));
+    setText("[data-profile-weight-change]", Number.isFinite(difference) ? (difference > 0 ? "+" : "") + formatWeight(String(difference)) : "--");
+    setText("[data-profile-weight-date]", Number.isFinite(weightDate.getTime()) ? weightDate.toLocaleDateString("pt-BR") : "Sem data registrada");
+    setText("[data-profile-type]", profile.type || "--");
+    setText("[data-profile-goal]", profile.goal || "--");
+    setText("[data-profile-availability]", profile.availability || "--");
     setText("[data-profile-bmi]", calculateBmi(profile.weight, profile.height));
-    setText("[data-profile-target]", profile.target);
+    setText("[data-profile-target]", profile.target || "--");
 
     document.querySelectorAll(".profile-avatar-link").forEach(function(avatar) {
         renderAvatarElement(avatar, initials, profile.image);
@@ -299,6 +352,8 @@ function setupUserProfile() {
         }
 
         fillProfileForm(getSavedProfile());
+        setText("[data-profile-form-status]", "");
+        profileModal.inert = false;
         profileModal.classList.add("is-open");
         profileModal.setAttribute("aria-hidden", "false");
         document.body.classList.add("modal-open");
@@ -311,12 +366,14 @@ function setupUserProfile() {
     }
 
     function closeProfileModal() {
-        if (!profileModal) {
+        if (!profileModal?.classList.contains("is-open")) {
             return;
         }
 
         profileModal.classList.remove("is-open");
+        openProfileModalButton?.focus();
         profileModal.setAttribute("aria-hidden", "true");
+        profileModal.inert = true;
         document.body.classList.remove("modal-open");
     }
 
@@ -343,6 +400,7 @@ function setupUserProfile() {
 
         profileImageInput.addEventListener("change", function() {
             const file = profileImageInput.files[0];
+            profileImageInput.value = "";
 
             if (!file) {
                 return;
@@ -354,15 +412,36 @@ function setupUserProfile() {
                     image: image
                 });
 
-                localStorage.setItem(savedProfileKey, JSON.stringify(updatedProfile));
-                renderUserProfile(updatedProfile);
+                try {
+                    saveLocalData(savedProfileKey, updatedProfile);
+                    renderUserProfile(updatedProfile);
+                    setText("[data-profile-photo-status]", "Foto de perfil atualizada.");
+                } catch (error) {
+                    setText("[data-profile-photo-status]", "Não foi possível salvar a foto neste navegador.");
+                }
+            }, function() {
+                setText("[data-profile-photo-status]", "Não foi possível abrir a imagem. Tente usar uma foto JPG, PNG ou WebP.");
             });
         });
     }
 
     document.addEventListener("keydown", function(event) {
+        if (!profileModal?.classList.contains("is-open")) return;
+
         if (event.key === "Escape") {
             closeProfileModal();
+        }
+        if (event.key === "Tab") {
+            const fields = profileModal.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled])");
+            const first = fields[0];
+            const last = fields[fields.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         }
     });
 
@@ -373,19 +452,35 @@ function setupUserProfile() {
     profileForm.addEventListener("submit", function(event) {
         event.preventDefault();
 
+        const previousProfile = getSavedProfile();
+        const nameField = document.getElementById("profileName");
+        const name = nameField.value.trim();
+        if (!name) {
+            setText("[data-profile-form-status]", "Informe seu nome.");
+            nameField.focus();
+            return;
+        }
+        const weight = document.getElementById("profileWeight").value;
         const updatedProfile = {
-            name: document.getElementById("profileName").value,
+            name,
             age: document.getElementById("profileAge").value,
             height: document.getElementById("profileHeight").value,
-            weight: document.getElementById("profileWeight").value,
+            weight,
             type: document.getElementById("profileType").value,
             goal: document.getElementById("profileGoal").value,
             availability: document.getElementById("profileAvailability").value,
-            target: document.getElementById("profileTarget").value,
-            image: getSavedProfile().image
+            target: document.getElementById("profileTarget").value.trim(),
+            initialWeight: previousProfile.initialWeight || previousProfile.weight || weight,
+            weightUpdatedAt: weight && weight !== previousProfile.weight ? new Date().toISOString() : previousProfile.weightUpdatedAt,
+            image: previousProfile.image
         };
 
-        localStorage.setItem(savedProfileKey, JSON.stringify(updatedProfile));
+        try {
+            saveLocalData(savedProfileKey, updatedProfile);
+        } catch (error) {
+            setText("[data-profile-form-status]", "Não foi possível salvar o perfil neste navegador.");
+            return;
+        }
         renderUserProfile(updatedProfile);
         closeProfileModal();
     });
@@ -399,7 +494,8 @@ function setupUserGoals() {
         return;
     }
 
-    const savedGoals = JSON.parse(localStorage.getItem(savedGoalsKey) || "{}");
+    const storedGoals = readLocalData(savedGoalsKey);
+    const savedGoals = storedGoals && typeof storedGoals === "object" && !Array.isArray(storedGoals) ? storedGoals : {};
 
     function updateGoalsCount() {
         const checkedGoals = Array.from(goalChecks).filter(function(input) {
@@ -416,7 +512,7 @@ function setupUserGoals() {
 
         input.addEventListener("change", function() {
             savedGoals[input.dataset.goalCheck] = input.checked;
-            localStorage.setItem(savedGoalsKey, JSON.stringify(savedGoals));
+            saveLocalData(savedGoalsKey, savedGoals);
             updateGoalsCount();
         });
     });
@@ -431,7 +527,9 @@ function setupPageTransitions() {
         link.addEventListener("click", function(event) {
             const href = link.getAttribute("href");
 
-            if (!href || href.startsWith("http") || href.startsWith("mailto:")) {
+            if (!href || link.origin !== location.origin || link.target || event.defaultPrevented
+                || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+                || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                 return;
             }
 
@@ -478,18 +576,14 @@ function setupScrollEffects() {
     }
 
     window.addEventListener("scroll", updateScrollState, { passive: true });
-    document.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("wheel", updateScrollState, { passive: true });
-    window.addEventListener("touchmove", updateScrollState, { passive: true });
     window.addEventListener("resize", updateScrollState);
-    window.setInterval(updateScrollState, 250);
     updateScrollState();
 
     if (backToTop) {
         backToTop.addEventListener("click", function() {
             window.scrollTo({
                 top: 0,
-                behavior: "smooth"
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
             });
         });
     }
@@ -507,14 +601,21 @@ function setupAuthPage() {
     const authPassword = document.getElementById("authPassword");
     const authSubmit = document.getElementById("authSubmit");
     const authMessage = document.getElementById("authMessage");
+    const viaFile = location.protocol === "file:";
+    const isLocal = !viaFile && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    const localServerMessage = "Abra http://localhost:4173/login.html com o servidor do ShapeHub rodando para entrar.";
     let mode = "login";
 
     if (!authForm) {
         return;
     }
 
+    if (isLocal) {
+        document.getElementById("authAccessLabel").textContent = "Acesso neste computador";
+    }
+
     if (authWelcome) {
-        const hasActiveSession = Boolean(getSavedAuthUser()) && sessionStorage.getItem("shapehubSessionActive") === "true";
+        const hasActiveSession = Boolean(getSavedAuthUser());
 
         if (hasActiveSession) {
             authWelcome.hidden = true;
@@ -527,37 +628,38 @@ function setupAuthPage() {
 
         if (authWelcomeButton) {
             authWelcomeButton.addEventListener("click", function() {
+                const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                 authWelcome.classList.add("is-leaving");
 
                 window.setTimeout(function() {
                     authWelcome.hidden = true;
                     document.body.classList.remove("auth-welcome-active");
                     document.body.classList.add("auth-login-ready");
-                }, 320);
+                    authEmail.focus({ preventScroll: true });
+                }, animate ? 320 : 0);
             });
         }
     }
 
     function setMode(nextMode) {
         mode = nextMode;
+        const registering = mode === "register";
 
         authTabs.forEach(function(tab) {
-            tab.classList.toggle("active", tab.dataset.authTab === mode);
+            const selected = tab.dataset.authTab === mode;
+            tab.classList.toggle("active", selected);
+            tab.setAttribute("aria-pressed", String(selected));
         });
 
-        if (authTabsWrapper) {
-            authTabsWrapper.classList.toggle("is-register", mode === "register");
-        }
-
-        if (authNameField) {
-            authNameField.classList.add("is-visible");
-        }
-        authSubmit.textContent = mode === "register" ? "Criar conta" : "Entrar";
-        authMessage.textContent = mode === "register" ? "Crie uma conta demonstrativa para acessar seu perfil." : "Informe seu nome, e-mail e senha para simular o acesso.";
+        authTabsWrapper.classList.toggle("is-register", registering);
+        authNameField.classList.toggle("is-visible", registering);
+        authName.disabled = !registering;
+        authName.required = registering;
+        authPassword.autocomplete = registering ? "new-password" : "current-password";
+        authSubmit.textContent = registering ? "Criar conta" : "Entrar";
+        authMessage.textContent = viaFile ? localServerMessage : "";
         authMessage.classList.remove("success", "error");
     }
-
-    window.setAuthMode = setMode;
 
     authTabs.forEach(function(tab) {
         tab.addEventListener("click", function() {
@@ -568,68 +670,47 @@ function setupAuthPage() {
     authForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
+        if (viaFile) {
+            authMessage.textContent = localServerMessage;
+            authMessage.classList.add("error");
+            return;
+        }
+
+        const registering = mode === "register";
         const user = {
-            name: authName.value || getSavedProfile().name,
+            name: registering ? authName.value.trim() : undefined,
             email: authEmail.value,
             password: authPassword.value
         };
 
-        if (mode === "register") {
-            try {
-                const registeredUser = await requestAuth("/api/register", user);
-
-                localStorage.setItem(savedAuthKey, JSON.stringify(registeredUser));
-                authMessage.textContent = "Conta criada com sucesso. Você já pode entrar.";
-                authMessage.classList.remove("error");
-                authMessage.classList.add("success");
-                setMode("login");
-            } catch (error) {
-                if (location.protocol === "file:") {
-                    localStorage.setItem(savedAuthKey, JSON.stringify(user));
-                    authMessage.textContent = "Conta criada com sucesso. Você já pode entrar.";
-                    authMessage.classList.remove("error");
-                    authMessage.classList.add("success");
-                    setMode("login");
-                    return;
-                }
-
-                authMessage.textContent = error.message;
-                authMessage.classList.remove("success");
-                authMessage.classList.add("error");
-            }
-
-            return;
-        }
+        authSubmit.disabled = true;
+        authMessage.classList.remove("success", "error");
 
         try {
-            const loggedUser = await requestAuth("/api/login", user);
-
-            saveLoggedUser(loggedUser);
-        } catch (error) {
-            if (location.protocol === "file:") {
-                const savedUser = getSavedAuthUser();
-
-                if (!savedUser) {
-                    authMessage.textContent = "Nenhuma conta foi criada ainda. Crie uma conta para poder entrar.";
-                    authMessage.classList.remove("success");
-                    authMessage.classList.add("error");
-                    return;
-                }
-
-                if (savedUser.email && savedUser.email !== user.email) {
-                    authMessage.textContent = "Não encontramos uma conta com esse e-mail. Crie uma conta para poder entrar.";
-                    authMessage.classList.remove("success");
-                    authMessage.classList.add("error");
-                    return;
-                }
-
-                saveLoggedUser(Object.assign({}, savedUser, user));
-            } else {
-                authMessage.textContent = error.message;
-                authMessage.classList.remove("success");
-                authMessage.classList.add("error");
+            if (registering) {
+                await requestAuth("/api/register", user);
+                setMode("login");
+                authPassword.value = "";
+                authMessage.textContent = "Conta criada com sucesso. Você já pode entrar.";
+                authMessage.classList.add("success");
+                authPassword.focus();
                 return;
             }
+
+            const loggedUser = await requestAuth("/api/login", user);
+            saveLoggedUser(loggedUser);
+        } catch (error) {
+            if (isLocal && !registering && error.status === 404) {
+                authMessage.textContent = "Este e-mail ainda não tem conta neste computador. Crie a sua em Criar conta.";
+            } else if (error instanceof TypeError) {
+                authMessage.textContent = "Não foi possível conectar ao servidor do ShapeHub.";
+            } else {
+                authMessage.textContent = error.message;
+            }
+            authMessage.classList.add("error");
+            return;
+        } finally {
+            authSubmit.disabled = false;
         }
 
         authMessage.textContent = "Acesso liberado. Redirecionando para a página inicial...";
@@ -708,7 +789,7 @@ function setupWorkoutSaving() {
     });
 
     window.addEventListener("storage", function(event) {
-        if (event.key !== workoutLibraryKey && event.key !== legacyWorkoutKey) return;
+        if (event.key !== userStorageKey(workoutLibraryKey) && event.key !== userStorageKey(legacyWorkoutKey)) return;
         refreshOptions();
         updateActions();
     });
@@ -718,6 +799,12 @@ function setupWorkoutSaving() {
         showStatus("");
         updateActions();
     };
+}
+
+function htmlText(value) {
+    const element = document.createElement("span");
+    element.textContent = value ?? "";
+    return element.innerHTML;
 }
 
 function renderSavedWorkoutPage() {
@@ -747,17 +834,17 @@ function renderSavedWorkoutPage() {
     }));
     picker.hidden = false;
 
-    const summary = "<div class=\"result-summary\"><div class=\"summary-item\"><span>Objetivo</span><strong>" + savedWorkout.goal + "</strong></div><div class=\"summary-item\"><span>Nível</span><strong>" + savedWorkout.level + "</strong></div><div class=\"summary-item\"><span>Frequência</span><strong>" + savedWorkout.days + " dias</strong></div><div class=\"summary-item\"><span>Tempo</span><strong>" + savedWorkout.duration + " min</strong></div><div class=\"summary-item\"><span>Local</span><strong>" + savedWorkout.place + "</strong></div></div>";
+    const summary = "<div class=\"result-summary\"><div class=\"summary-item\"><span>Objetivo</span><strong>" + htmlText(savedWorkout.goal) + "</strong></div><div class=\"summary-item\"><span>Nível</span><strong>" + htmlText(savedWorkout.level) + "</strong></div><div class=\"summary-item\"><span>Frequência</span><strong>" + htmlText(savedWorkout.days) + " dias</strong></div><div class=\"summary-item\"><span>Tempo</span><strong>" + htmlText(savedWorkout.duration) + " min</strong></div><div class=\"summary-item\"><span>Local</span><strong>" + htmlText(savedWorkout.place) + "</strong></div></div>";
     const days = savedWorkout.plan.map(function(day, index) {
         const exercises = day.exercises.map(function(exercise) {
-            return "<li>" + formatExerciseWithPrescription(exercise, savedWorkout.level) + "</li>";
+            return "<li>" + htmlText(formatExerciseWithPrescription(exercise, savedWorkout.level)) + "</li>";
         }).join("");
 
         const dayNumber = index + 1;
-        return "<article class=\"saved-day-card\"><h3>Dia " + dayNumber + "</h3><p>" + day.title + "</p><ul>" + exercises + "</ul><a class=\"btn btn-primary workout-day-action\" href=\"#dia-" + dayNumber + "\" data-workout-day=\"" + dayNumber + "\">Iniciar treino</a></article>";
+        return "<article class=\"saved-day-card\"><h3>Dia " + dayNumber + "</h3><p>" + htmlText(day.title) + "</p><ul>" + exercises + "</ul><a class=\"btn btn-primary workout-day-action\" href=\"#dia-" + dayNumber + "\" data-workout-day=\"" + dayNumber + "\">Iniciar treino</a></article>";
     }).join("");
 
-    container.innerHTML = "<article class=\"saved-workout-header\"><div class=\"saved-workout-title\"><div><p class=\"eyebrow\">Treino atual</p><h2 data-workout-name></h2><p>" + savedWorkout.insight + "</p></div><a class=\"btn btn-secondary\" href=\"index.html#montar\">Gerar outro</a></div>" + summary + formatEquipmentSummary(savedWorkout.equipment) + "</article><div class=\"saved-days-grid\">" + days + "</div>";
+    container.innerHTML = "<article class=\"saved-workout-header\"><div class=\"saved-workout-title\"><div><p class=\"eyebrow\">Treino atual</p><h2 data-workout-name></h2><p>" + htmlText(savedWorkout.insight) + "</p></div><a class=\"btn btn-secondary\" href=\"index.html#montar\">Gerar outro</a></div>" + summary + formatEquipmentSummary(savedWorkout.equipment) + "</article><div class=\"saved-days-grid\">" + days + "</div>";
     container.querySelector("[data-workout-name]").textContent = selected.name;
     return selected;
 }
@@ -790,7 +877,7 @@ const exercisePrescriptions = {
     mobility: {
         iniciante: { count: 2, detail: "30 segundos" },
         intermediario: { count: 3, detail: "30 a 40 segundos" },
-        avancado: { count: 3, range: "3 a 4", detail: "40 segundos" }
+        avancado: { count: 3, detail: "40 segundos" }
     }
 };
 
@@ -799,13 +886,13 @@ function normalizeExerciseText(value) {
 }
 
 function getExercisePrescription(exercise, level) {
-    const name = String(exercise).replace(/\s+-\s+\d+\s+(?:s[eé]ries?|rodadas?)\b.*$/i, "");
+    const name = String(exercise).replace(/\s+-\s+\d+\s+(?:s[eé]ries?|rodadas?)\b.*$/i, "").replace(/^Bike \d+ min$/i, "Bike");
     const normalized = normalizeExerciseText(name);
     let type = "strength";
 
-    if (/^(esteira|bike|eliptico|cardio|caminhada|corrida|polichinelos|corda|simulacao de corda|marcha|deslocamento lateral)\b/.test(normalized)) {
+    if (/^(esteira|bike|eliptico|cardio|caminhada|corrida|polichinelos|corda|simulacao de corda|marcha|deslocamento lateral|step|circuito leve)\b/.test(normalized)) {
         type = "cardio";
-    } else if (/mobilidade|alongamento|respiracao|prancha|dead bug|abdominal/.test(normalized) || /^(quadril|tornozelo|coluna toracica)$/.test(normalized)) {
+    } else if (/mobilidade|alongamento|respiracao|prancha|dead bug/.test(normalized) || /^(quadril|tornozelo|coluna toracica)$/.test(normalized)) {
         type = "mobility";
     }
 
@@ -953,7 +1040,7 @@ function setupWorkoutEquipment(form, onChange) {
                     { title: "Superior + cardio", exercises: ["Supino máquina", "Remada baixa", "Bike 15 min"] },
                     { title: "Inferior + core", exercises: ["Agachamento", "Cadeira extensora", "Prancha"] },
                     { title: "Full body", exercises: ["Leg press", "Puxada aberta", "Desenvolvimento"] },
-                    { title: "Cardio intervalado", exercises: ["Esteira", "Eliptico", "Mobilidade"] }
+                    { title: "Cardio intervalado", exercises: ["Esteira", "Elíptico", "Mobilidade"] }
                 ],
                 5: [
                     { title: "Full body leve", exercises: ["Agachamento", "Remada", "Supino máquina"] },
@@ -1001,6 +1088,7 @@ function setupWorkoutEquipment(form, onChange) {
             });
         });
 
+        migrateLegacyAccount();
         const workoutForm = document.getElementById("workoutForm");
 
         if (workoutForm) {
@@ -1017,11 +1105,6 @@ function setupWorkoutEquipment(form, onChange) {
             const equipment = getEquipment();
             const result = document.getElementById("workoutPreview");
             const plan = templates[goal][days];
-            const intensity = {
-                iniciante: "2 a 3 séries por exercício, descanso de 60 a 90 segundos.",
-                intermediario: "3 a 4 séries por exercício, com progressão semanal.",
-                avancado: "4 séries ou mais, usando técnicas avançadas com controle."
-            };
             const goalLabels = {
                 hipertrofia: "Hipertrofia",
                 emagrecimento: "Emagrecimento",
@@ -1091,7 +1174,7 @@ function setupWorkoutEquipment(form, onChange) {
                     return "<li>" + formatExerciseWithPrescription(exercise, level) + "</li>";
                 }).join("");
 
-                return "<article class=\"workout-day\"><h3>Dia " + (index + 1) + "</h3><p>" + day.title + ". " + intensity[level] + "</p><ul>" + exercises + "</ul></article>";
+                return "<article class=\"workout-day\"><h3>Dia " + (index + 1) + "</h3><p>" + day.title + "</p><ul>" + exercises + "</ul></article>";
             }).join("") + note;
             refreshSaveForm();
         }

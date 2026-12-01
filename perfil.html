@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil do Usuário - ShapeHub</title>
-    <link rel="stylesheet" href="css/style.css?v=25">
+    <link rel="stylesheet" href="css/style.css?v=28">
 </head>
 <body>
     <div class="page-shell">
@@ -22,7 +22,7 @@
             <div class="header-actions">
                 <a class="btn btn-secondary" href="index.html#montar">Montar treino</a>
                 <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema"></button>
-                <a class="profile-avatar-link" href="perfil.html" aria-label="Abrir perfil do usuário" aria-current="page">MS</a>
+                <a class="profile-avatar-link" href="perfil.html" aria-label="Abrir perfil do usuário" aria-current="page">SH</a>
             </div>
         </header>
 
@@ -56,54 +56,51 @@
                 </div>
                 <div class="profile-layout">
                     <article class="profile-card">
-                        <div class="profile-photo" aria-label="Foto de perfil" data-profile-avatar>MS</div>
+                        <button class="profile-photo" type="button" aria-label="Alterar foto de perfil" data-profile-avatar>SH</button>
                         <div>
-                            <p class="profile-status">Aluno ativo</p>
-                            <h2 data-profile-name>Micael Santos</h2>
-                            <p data-profile-description>Foco em hipertrofia, rotina de 4 treinos por semana e acompanhamento de evolução mensal.</p>
+                            <p class="profile-status">Perfil de treino</p>
+                            <h2 data-profile-name>Seu perfil</h2>
+                            <p data-profile-description></p>
+                            <p data-profile-photo-status role="status"></p>
                         </div>
                     </article>
                     <div class="profile-info-grid">
                         <article class="profile-info">
                             <span>Idade</span>
-                            <strong data-profile-age>19 anos</strong>
+                            <strong data-profile-age>--</strong>
                         </article>
                         <article class="profile-info">
                             <span>Altura</span>
-                            <strong data-profile-height>1,76 m</strong>
+                            <strong data-profile-height>--</strong>
                         </article>
                         <article class="profile-info">
                             <span>Peso</span>
-                            <strong data-profile-weight>72 kg</strong>
+                            <strong data-profile-weight>--</strong>
                         </article>
                         <article class="profile-info">
                             <span>Perfil</span>
-                            <strong data-profile-type>Retomada</strong>
+                            <strong data-profile-type>--</strong>
                         </article>
                         <article class="profile-info">
                             <span>Objetivo</span>
-                            <strong data-profile-goal>Ganhar massa</strong>
+                            <strong data-profile-goal>--</strong>
                         </article>
                         <article class="profile-info">
                             <span>Disponibilidade</span>
-                            <strong data-profile-availability>45 min por treino</strong>
+                            <strong data-profile-availability>--</strong>
                         </article>
                     </div>
                     <article class="profile-panel">
                         <h2>Resumo corporal</h2>
                         <div class="profile-metric">
                             <span>IMC estimado</span>
-                            <strong data-profile-bmi>23,2</strong>
+                            <strong data-profile-bmi>--</strong>
                         </div>
                         <div class="profile-metric">
                             <span>Meta inicial</span>
-                            <strong data-profile-target>+3 kg de massa magra</strong>
+                            <strong data-profile-target>--</strong>
                         </div>
-                        <div class="profile-meter" aria-label="Progresso da meta">
-                            <span></span>
-                        </div>
-                        <p>Dados demonstrativos para mostrar como o ShapeHub poderia organizar o perfil e acompanhar o progresso do usuário.</p>
-                        <button class="btn btn-primary" type="button" data-open-profile-modal>Editar Informações</button>
+                        <button class="btn btn-primary" type="button" data-open-profile-modal aria-haspopup="dialog">Editar Informações</button>
                     </article>
                 </div>
                 <input class="profile-image-input" id="profileImageInput" type="file" accept="image/*" aria-label="Escolher foto de perfil">
@@ -114,26 +111,22 @@
                                 <p class="profile-status">Histórico</p>
                                 <h2>Histórico de evolução</h2>
                             </div>
-                            <span class="panel-date">Atualizado hoje</span>
+                            <span class="panel-date" data-profile-weight-date>Sem data registrada</span>
                         </div>
                         <div class="evolution-grid">
                             <div class="evolution-item">
                                 <span>Peso inicial</span>
-                                <strong>78 kg</strong>
+                                <strong data-profile-initial-weight>--</strong>
                             </div>
                             <div class="evolution-item">
                                 <span>Peso atual</span>
-                                <strong data-profile-weight>72 kg</strong>
+                                <strong data-profile-weight>--</strong>
                             </div>
                             <div class="evolution-item">
                                 <span>Diferença</span>
-                                <strong>-6 kg</strong>
+                                <strong data-profile-weight-change>--</strong>
                             </div>
                         </div>
-                        <div class="evolution-line" aria-label="Linha de evolução">
-                            <span></span>
-                        </div>
-                        <p>Use esta área para acompanhar mudanças importantes e perceber se a rotina está funcionando.</p>
                     </article>
 
                     <article class="profile-panel goals-panel">
@@ -167,7 +160,7 @@
             </section>
         </main>
 
-        <div class="modal-overlay" id="profileModal" aria-hidden="true">
+        <div class="modal-overlay" id="profileModal" inert aria-hidden="true">
             <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
                 <div class="modal-header">
                     <div>
@@ -181,49 +174,53 @@
                     <div class="profile-form-grid">
                         <div class="field">
                             <label for="profileName">Nome</label>
-                            <input id="profileName" type="text" value="Micael Santos" required>
+                            <input id="profileName" type="text" maxlength="120" autocomplete="name" required>
                         </div>
                         <div class="field">
                             <label for="profileAge">Idade</label>
-                            <input id="profileAge" type="number" value="19" min="10" max="100" required>
+                            <input id="profileAge" type="number" min="10" max="120">
                         </div>
                         <div class="field">
                             <label for="profileHeight">Altura em cm</label>
-                            <input id="profileHeight" type="number" value="176" min="120" max="230" required>
+                            <input id="profileHeight" type="number" min="120" max="230">
                         </div>
                         <div class="field">
                             <label for="profileWeight">Peso em kg</label>
-                            <input id="profileWeight" type="number" value="72" min="30" max="250" required>
+                            <input id="profileWeight" type="number" min="30" max="250" step="0.1" inputmode="decimal">
                         </div>
                         <div class="field">
                             <label for="profileType">Perfil</label>
-                            <select id="profileType" required>
+                            <select id="profileType">
+                                <option value="">Selecionar</option>
                                 <option value="Primeiro passo">Primeiro passo</option>
-                                <option value="Retomada" selected>Retomada</option>
-                                <option value="Evolucao constante">Evolução constante</option>
+                                <option value="Retomada">Retomada</option>
+                                <option value="Evolução constante">Evolução constante</option>
                             </select>
                         </div>
                         <div class="field">
                             <label for="profileGoal">Objetivo</label>
-                            <select id="profileGoal" required>
-                                <option value="Ganhar massa" selected>Ganhar massa</option>
+                            <select id="profileGoal">
+                                <option value="">Selecionar</option>
+                                <option value="Ganhar massa">Ganhar massa</option>
                                 <option value="Emagrecer">Emagrecer</option>
                                 <option value="Melhorar condicionamento">Melhorar condicionamento</option>
                             </select>
                         </div>
                         <div class="field">
                             <label for="profileAvailability">Disponibilidade</label>
-                            <select id="profileAvailability" required>
+                            <select id="profileAvailability">
+                                <option value="">Selecionar</option>
                                 <option value="30 min por treino">30 min por treino</option>
-                                <option value="45 min por treino" selected>45 min por treino</option>
+                                <option value="45 min por treino">45 min por treino</option>
                                 <option value="60 min por treino">60 min por treino</option>
                             </select>
                         </div>
                         <div class="field">
                             <label for="profileTarget">Meta inicial</label>
-                            <input id="profileTarget" type="text" value="+3 kg de massa magra" required>
+                            <input id="profileTarget" type="text" maxlength="120">
                         </div>
                     </div>
+                    <p class="profile-form-status" data-profile-form-status role="status"></p>
                     <div class="modal-actions">
                         <button class="btn btn-secondary" type="button" data-close-profile-modal>Cancelar</button>
                         <button class="btn btn-primary" type="submit">Salvar perfil</button>
@@ -237,8 +234,7 @@
             <p><a href="index.html#inicio">Voltar para a página inicial</a></p>
         </footer>
     </div>
-    <button class="back-to-top" type="button" data-back-to-top onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Voltar ao início">↑</button>
-    <script src="js/script.js?v=15"></script>
+    <script src="js/script.js?v=18"></script>
 </body>
 </html>
 

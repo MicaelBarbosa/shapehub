@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrar - ShapeHub</title>
-    <link rel="stylesheet" href="css/style.css?v=18">
+    <link rel="stylesheet" href="css/style.css?v=28">
 </head>
 <body class="auth-welcome-active">
     <div class="page-shell">
@@ -16,37 +16,29 @@
         </header>
 
         <main>
-            <section class="welcome-gate" data-auth-welcome>
+            <section class="welcome-gate" data-auth-welcome aria-labelledby="welcomeTitle">
                 <div class="welcome-gate-content">
-                    <p class="eyebrow">Bem-vindo ao ShapeHub</p>
-                    <h1>Organize seu treino antes mesmo de começar.</h1>
-                    <p>Entre na plataforma para montar sua rotina, acompanhar suas metas e deixar seu perfil mais completo.</p>
+                    <h1 id="welcomeTitle">Shape<span>Hub</span></h1>
+                    <p>Seu treino, suas metas e seu progresso.</p>
                     <button class="btn btn-primary" type="button" data-enter-login>Ir para o login</button>
                 </div>
             </section>
 
-            <section class="login-page">
-                <div class="login-intro">
-                    <p class="eyebrow">Acesso do usuário</p>
-                    <h1>Entre para acompanhar seu treino, metas e progresso.</h1>
-                    <p>Esta tela simula o acesso ao ShapeHub. Os dados são salvos apenas no navegador para fins acadêmicos.</p>
-                    <div class="login-benefits">
-                        <span>Perfil personalizado</span>
-                        <span>Treino salvo</span>
-                        <span>Metas acompanhadas</span>
-                    </div>
-                </div>
-
+            <section class="login-page" aria-labelledby="loginTitle">
                 <article class="login-card">
-                    <div class="login-tabs" aria-label="Tipo de acesso">
-                        <button class="active" type="button" data-auth-tab="login" onclick="setAuthMode('login')">Entrar</button>
-                        <button type="button" data-auth-tab="register" onclick="setAuthMode('register')">Criar conta</button>
+                    <div class="login-card-heading">
+                        <p id="authAccessLabel">Acesso do usuário</p>
+                        <h1 id="loginTitle">Sua conta</h1>
+                    </div>
+                    <div class="login-tabs" role="group" aria-label="Tipo de acesso">
+                        <button class="active" type="button" data-auth-tab="login" aria-pressed="true">Entrar</button>
+                        <button type="button" data-auth-tab="register" aria-pressed="false">Criar conta</button>
                     </div>
 
                     <form class="auth-form" id="authForm">
                         <div class="field auth-name-field">
                             <label for="authName">Nome</label>
-                            <input id="authName" type="text" placeholder="Seu nome" autocomplete="name" minlength="2" maxlength="120" required>
+                            <input id="authName" type="text" placeholder="Seu nome" autocomplete="name" minlength="2" maxlength="120" disabled>
                         </div>
                         <div class="field">
                             <label for="authEmail">E-mail</label>
@@ -56,7 +48,7 @@
                             <label for="authPassword">Senha</label>
                             <input id="authPassword" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="current-password" minlength="8" maxlength="128" required>
                         </div>
-                        <p class="auth-message" id="authMessage">Use qualquer e-mail e senha para simular o acesso.</p>
+                        <p class="auth-message" id="authMessage" role="status"></p>
                         <button class="btn btn-primary" type="submit" id="authSubmit">Entrar</button>
                     </form>
                 </article>
@@ -68,7 +60,7 @@
             <p><a href="index.html#inicio">Voltar para a página inicial</a></p>
         </footer>
     </div>
-    <script src="js/script.js?v=12"></script>
+    <script src="js/script.js?v=18"></script>
 </body>
 </html>
 

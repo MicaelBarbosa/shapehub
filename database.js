@@ -4,35 +4,48 @@ const { hashPassword, verifyPassword } = require("./password");
 
 const DATA_DIR = path.join(__dirname, "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
-const emptyDatabase = { users: [] };
+let initialization;
 let writeQueue = Promise.resolve();
 
-async function initializeDatabase() {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-
-    try {
-        await fs.access(DB_PATH);
-    } catch (error) {
-        await saveDatabase(emptyDatabase);
+function initializeDatabase() {
+    if (!initialization) {
+        initialization = fs.mkdir(DATA_DIR, { recursive: true })
+            .then(() => fs.writeFile(DB_PATH, '{"users":[]}', { flag: "wx", mode: 0o600 }))
+            .catch((error) => {
+                if (error.code !== "EEXIST") {
+                    initialization = undefined;
+                    throw error;
+                }
+            });
     }
+    return initialization;
 }
 
 async function readDatabase() {
     await initializeDatabase();
 
     const content = await fs.readFile(DB_PATH, "utf8");
-    const database = JSON.parse(content || "{}");
+    const database = JSON.parse(content);
 
-    if (!Array.isArray(database.users)) {
-        return { users: [] };
+    if (!Array.isArray(database?.users)) {
+        throw new Error("O arquivo do banco tem um formato inválido.");
     }
 
     return database;
 }
 
-async function saveDatabase(database) {
-    writeQueue = writeQueue.then(() => fs.writeFile(DB_PATH, JSON.stringify(database, null, 2)));
-    return writeQueue;
+function updateDatabase(mutate) {
+    // Keep the full read, modify and write cycle together so concurrent requests cannot lose updates.
+    const update = writeQueue.then(async () => {
+        const database = await readDatabase();
+        const result = await mutate(database);
+        const temporary = DB_PATH + ".tmp";
+        await fs.writeFile(temporary, JSON.stringify(database, null, 2), { mode: 0o600 });
+        await fs.rename(temporary, DB_PATH);
+        return result;
+    });
+    writeQueue = update.catch(() => {});
+    return update;
 }
 
 async function checkDatabase() {
@@ -46,27 +59,25 @@ async function findUserByEmail(email) {
 }
 
 async function createUser({ id, name, email, password }) {
-    const database = await readDatabase();
-
-    if (database.users.some((user) => user.email === email)) {
-        const error = new Error("E-mail já cadastrado.");
-        error.code = "USER_EXISTS";
-        throw error;
-    }
-
+    const passwordHash = await hashPassword(password);
     const user = {
         id,
         name,
         email,
-        password_hash: await hashPassword(password),
+        password_hash: passwordHash,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
     };
 
-    database.users.push(user);
-    await saveDatabase(database);
-
-    return user;
+    return updateDatabase((database) => {
+        if (database.users.some((entry) => entry.email === email)) {
+            const error = new Error("E-mail já cadastrado.");
+            error.code = "USER_EXISTS";
+            throw error;
+        }
+        database.users.push(user);
+        return user;
+    });
 }
 
 async function authenticateUser(user, password) {
@@ -74,18 +85,13 @@ async function authenticateUser(user, password) {
 }
 
 async function updateUserName(id, name) {
-    const database = await readDatabase();
-    const user = database.users.find((currentUser) => currentUser.id === id);
-
-    if (!user) {
-        return null;
-    }
-
-    user.name = name;
-    user.updated_at = new Date().toISOString();
-    await saveDatabase(database);
-
-    return user;
+    return updateDatabase((database) => {
+        const user = database.users.find((currentUser) => currentUser.id === id);
+        if (!user) return null;
+        user.name = name;
+        user.updated_at = new Date().toISOString();
+        return user;
+    });
 }
 
 module.exports = {

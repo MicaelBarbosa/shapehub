@@ -4,15 +4,13 @@ const legacyWorkoutId = "ficha-original";
 const legacyWorkoutRevision = "original";
 
 function readWorkoutData(key) {
-    try {
-        return JSON.parse(localStorage.getItem(key));
-    } catch (error) {
-        return null;
-    }
+    return readLocalData(key);
 }
 
 function hasWorkoutPlan(workout) {
-    return Array.isArray(workout?.plan) && workout.plan.length > 0;
+    return Array.isArray(workout?.plan) && workout.plan.length > 0 && workout.plan.every(day =>
+        typeof day?.title === "string" && Array.isArray(day.exercises) && day.exercises.length > 0
+        && day.exercises.every(exercise => typeof exercise === "string" && exercise.trim()));
 }
 
 function getWorkoutLibrary() {
@@ -20,7 +18,7 @@ function getWorkoutLibrary() {
     if (Array.isArray(saved?.entries)) {
         return {
             activeId: saved.activeId,
-            entries: saved.entries.filter(entry => entry?.id && typeof entry.name === "string" && hasWorkoutPlan(entry.workout))
+            entries: saved.entries.filter(entry => typeof entry?.id === "string" && entry.id && typeof entry.name === "string" && hasWorkoutPlan(entry.workout))
         };
     }
 
@@ -78,13 +76,13 @@ function saveWorkoutEntry(name, workout, targetId) {
 
     library.entries = existing ? library.entries.map(item => item.id === entry.id ? entry : item) : [...library.entries, entry];
     library.activeId = entry.id;
-    localStorage.setItem(workoutLibraryKey, JSON.stringify(library));
+    saveLocalData(workoutLibraryKey, library);
     return { entry };
 }
 
 function rememberSelectedWorkout(id) {
     const library = getWorkoutLibrary();
     if (library.activeId !== id && library.entries.some(entry => entry.id === id)) {
-        localStorage.setItem(workoutLibraryKey, JSON.stringify({ ...library, activeId: id }));
+        saveLocalData(workoutLibraryKey, { ...library, activeId: id });
     }
 }

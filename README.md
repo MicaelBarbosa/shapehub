@@ -30,6 +30,24 @@ Depois acesse:
 http://localhost:4173/login.html
 ```
 
+## Acesso pessoal sem internet
+
+Com o Node.js já instalado, execute `node server.js` na pasta do projeto e abra
+`http://localhost:4173/login.html`. Em **Criar conta**, informe seu nome, e-mail
+e uma senha própria. Depois, use o mesmo e-mail e a mesma senha em **Entrar**.
+Use sempre o mesmo endereço local para manter os dados do navegador associados
+ao site. O cadastro local fica em `data/db.json`, separado dos cadastros do
+Render. Mantenha esse arquivo para preservar o acesso entre reinícios e nunca o
+adicione ao Git. A senha é armazenada como hash, não em texto.
+
+Perfil, metas, fichas e andamento dos treinos ficam no navegador, separados
+por conta. Eles não são sincronizados com outros dispositivos ou com o Render.
+
+## Verificações
+
+Execute `node --test` para verificar o cadastro, login e armazenamento usando
+um banco temporário. Os testes não usam o seu cadastro.
+
 ## Como publicar grátis
 
 Opção recomendada: Render.

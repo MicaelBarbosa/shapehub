@@ -10,23 +10,17 @@
 }
 
 @media (min-width: 981px) {
-    @font-face {
-        font-family: "Barlow Condensed";
-        src: url("../assets/barlow-condensed-800.woff2") format("woff2");
-        font-style: normal;
-        font-weight: 800;
-        font-display: swap;
-    }
-
-    main {
-        --home-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
-    }
-
     main .section-title {
-        font-family: var(--home-display);
+        font-family: var(--display-font);
         font-size: 3.2rem;
         font-weight: 800;
         overflow-wrap: anywhere;
+    }
+
+    .builder .section-title {
+        font-family: inherit;
+        font-size: 2rem;
+        font-weight: 700;
     }
 
     .hero {
@@ -54,7 +48,7 @@
     }
 
     .home-cover h1 {
-        font-family: var(--home-display);
+        font-family: var(--display-font);
         font-size: 7rem;
         font-weight: 800;
         line-height: 0.9;
@@ -158,7 +152,7 @@
 
     .about-card h3,
     .method-card h3 {
-        font-family: var(--home-display);
+        font-family: var(--display-font);
         font-size: 1.55rem;
         font-weight: 800;
         line-height: 1.16;
@@ -203,7 +197,7 @@
         border-radius: 6px;
         background: transparent;
         color: var(--accent-text);
-        font: 800 1.4rem/1 var(--home-display);
+        font: 800 1.4rem/1 var(--display-font);
     }
 
     .method-card h3 {

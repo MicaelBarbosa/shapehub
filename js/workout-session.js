@@ -63,48 +63,53 @@ function setupWorkoutSession() {
                 "Faça os primeiros movimentos devagar e dentro de uma amplitude confortável."
             ],
             source: "American Heart Association",
-            url: "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/staying-motivated/stretches-for-exercise-and-flexibility"
+            url: "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/flexibility-exercise-stretching"
         }
     };
     let activeDay = null;
     let session;
     let checks = [];
     let timerId;
+    const objectData = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 
     function readSessions() {
         const saved = readWorkoutData(storageKey);
-        if (!saved) return getLegacyWorkoutDays(entry);
-        return saved.workoutKey === workoutKey ? saved.days ?? {} : {};
+        if (!saved) return objectData(getLegacyWorkoutDays(entry));
+        return saved.workoutKey === workoutKey ? objectData(saved.days) : {};
     }
 
     function newWarmup() {
         return { duration: 300, endsAt: 0, pausedSeconds: null, done: false };
     }
 
-    function readSession(day) {
+    function readSession(day, days = readSessions()) {
+        const saved = objectData(days[day]);
+        const completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
+        const validChecks = plan[day - 1].exercises.flatMap((exercise, index) =>
+            Array.from({ length: exercise.count }, (_, series) => index + "-" + series));
         return {
-            completed: [],
             duration: 60,
             endsAt: 0,
             pausedSeconds: null,
-            records: {},
-            previousRecords: {},
-            warmup: newWarmup(),
-            ...readSessions()[day]
+            ...saved,
+            completed: validChecks.filter(check => completed.has(check)),
+            records: objectData(saved.records),
+            previousRecords: objectData(saved.previousRecords),
+            warmup: { ...newWarmup(), ...objectData(saved.warmup) }
         };
     }
 
     function saveSession() {
         const days = readSessions();
         days[activeDay] = session;
-        localStorage.setItem(storageKey, JSON.stringify({ workoutKey, days }));
+        saveLocalData(storageKey, { workoutKey, days });
     }
 
     function updateDayLinks() {
         const days = readSessions();
 
         dayLinks.forEach(function(link, index) {
-            const completed = days[index + 1]?.completed.length || 0;
+            const completed = readSession(index + 1, days).completed.length;
             let label = "Iniciar treino";
 
             if (completed === dayTotals[index]) {
@@ -225,11 +230,7 @@ function setupWorkoutSession() {
     }
 
     function readEquipmentSettings() {
-        try {
-            return JSON.parse(localStorage.getItem(equipmentKey)) || {};
-        } catch (error) {
-            return {};
-        }
+        return objectData(readLocalData(equipmentKey));
     }
 
     function updateEquipmentField(field, setting) {
@@ -244,7 +245,7 @@ function setupWorkoutSession() {
         const hasSets = prescription.type === "strength";
         const exerciseKey = normalizeExerciseText(prescription.name);
         const cardioEquipment = prescription.type === "cardio" && exerciseKey.match(/^(esteira|bike|eliptico)\b/)?.[1];
-        const hasGymEquipment = workout.place === "Academia" && (!workout.equipment || workout.equipment.includes("academia"));
+        const hasGymEquipment = workout.place === "Academia" && (!Array.isArray(workout.equipment) || workout.equipment.includes("academia"));
         const hasEquipment = hasGymEquipment && (hasSets || cardioEquipment);
         if (!hasSets && !hasEquipment) return null;
 
@@ -413,7 +414,7 @@ function setupWorkoutSession() {
             } else {
                 delete settings[equipment];
             }
-            localStorage.setItem(equipmentKey, JSON.stringify(settings));
+            saveLocalData(equipmentKey, settings);
             updateEquipmentField(field, setting);
             return;
         }
@@ -525,14 +526,14 @@ function setupWorkoutSession() {
 
     window.addEventListener("hashchange", () => showCurrentDay());
     window.addEventListener("storage", function(event) {
-        if (event.key === equipmentKey && activeDay !== null) {
+        if (event.key === userStorageKey(equipmentKey) && activeDay !== null) {
             const settings = readEquipmentSettings();
             for (const field of exercises.querySelectorAll("[data-equipment-setting]")) {
                 updateEquipmentField(field, settings[field.dataset.equipmentSetting] ?? "");
             }
             return;
         }
-        if (event.key !== storageKey) return;
+        if (event.key !== userStorageKey(storageKey)) return;
 
         if (activeDay === null) {
             updateDayLinks();
